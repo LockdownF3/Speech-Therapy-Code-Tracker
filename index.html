@@ -42,7 +42,7 @@
     }
 
     .wrap {
-      max-width: 920px;
+      max-width: 940px;
       margin: 0 auto;
     }
 
@@ -108,6 +108,21 @@
     .badge.ok { border-color: rgba(34,197,94,.45); color: #86efac; }
     .badge.warn { border-color: rgba(245,158,11,.45); color: #fcd34d; }
     .badge.off { color: var(--muted); }
+
+    .alert-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 158, 11, 0.75);
+      background: rgba(180, 83, 9, 0.22);
+      color: #fde68a;
+      margin-bottom: 14px;
+      font-size: 0.92rem;
+    }
 
     .grid {
       display: grid;
@@ -224,6 +239,45 @@
       font-size: 0.94rem;
     }
 
+    .picker-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .picker-row select {
+      flex: 1;
+    }
+
+    .selected-codes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .code-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      font-size: 0.88rem;
+    }
+
+    .code-chip.done {
+      border-color: rgba(34, 197, 94, 0.5);
+      opacity: 0.85;
+    }
+
+    .code-chip button {
+      padding: 4px 9px;
+      font-size: 0.8rem;
+    }
+
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -257,7 +311,11 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
       font-size: 0.88rem;
-      color: var(--text);
+    }
+
+    .summary-box.over {
+      border-color: rgba(245, 158, 11, 0.75);
+      color: #fde68a;
     }
 
     .hint {
@@ -312,7 +370,7 @@
         <img src="./littlehandslogo.png" alt="Little Hands Pediatric Therapy logo" class="brand-logo" />
         <div>
           <h1>Clinical Code 53-Min Session Timer</h1>
-          <div class="sub">Select a code from the picklist • Locked to a single 53-minute session block • Local device storage</div>
+          <div class="sub">Whole session is 53 minutes • Pick codes with 30-min or 15-min allotments • Checkpoint alerts &amp; local storage</div>
         </div>
       </div>
       <div class="status-row">
@@ -322,14 +380,22 @@
       </div>
     </header>
 
+    <div id="checkpointBanner" class="alert-banner hidden" role="status" aria-live="polite">
+      <div id="checkpointBannerText">Code allotment complete — pick the next code to continue.</div>
+      <div class="controls" style="margin:0;">
+        <button id="focusPicklistBtn" class="primary" type="button">Pick Next Code</button>
+        <button id="dismissBannerBtn" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <div class="grid">
       <section class="card">
         <h2>53-Minute Session Clock</h2>
 
         <div class="clock-box">
           <div class="clock-top">
-            <div id="activeCodeLabel" class="active-code">90837 — Psychotherapy 53m+</div>
-            <div class="cap-text">Block: 53 min</div>
+            <div id="activeCodesLabel" class="active-code">No codes selected</div>
+            <div id="allotmentCapLabel" class="cap-text">Allotment: 0 / 53 min</div>
           </div>
           <div id="countdownDisplay" class="countdown">53:00</div>
           <div class="progress-wrap">
@@ -337,14 +403,15 @@
           </div>
           <div class="meta-line">
             <span id="statusLabel">Ready</span>
-            <span id="elapsedLabel">0m elapsed / 53m block</span>
+            <span id="nextCheckpointLabel">Next checkpoint: —</span>
+            <span id="elapsedLabel">0m elapsed / 53m session</span>
           </div>
         </div>
 
         <div class="controls">
-          <button id="startBtn" class="success" type="button">Start 53m Block</button>
+          <button id="startBtn" class="success" type="button">Start 53m Session</button>
           <button id="pauseBtn" class="warn" type="button" disabled>Pause</button>
-          <button id="finishBtn" class="primary" type="button">Finish &amp; Log</button>
+          <button id="finishBtn" class="primary" type="button">Finish &amp; Log Session</button>
           <button id="resetBtn" class="danger" type="button">Reset</button>
           <button id="testPushBtn" type="button">Test Push (5s)</button>
         </div>
@@ -355,12 +422,17 @@
       </section>
 
       <section class="card">
-        <h2>Code Picklist &amp; Settings</h2>
+        <h2>Session Codes (30m or 15m Allotment)</h2>
 
         <div class="field">
-          <label for="codePicklist">Clinical Code (Set Time Settings)</label>
-          <select id="codePicklist"></select>
+          <label for="codePicklist">Picklist (each code has a set 30-min or 15-min allotment)</label>
+          <div class="picker-row">
+            <select id="codePicklist"></select>
+            <button id="addCodeBtn" class="primary" type="button">Add</button>
+          </div>
         </div>
+
+        <div id="selectedCodesList" class="selected-codes"></div>
 
         <div class="field-row">
           <div>
@@ -376,11 +448,7 @@
           </div>
         </div>
 
-        <div id="codeSummaryBox" class="summary-box"></div>
-
-        <div class="hint">
-          The timer always runs a single 53-minute session block; changing the picklist updates the billed code for this session without altering the 53-minute countdown.
-        </div>
+        <div id="allotmentSummaryBox" class="summary-box"></div>
       </section>
     </div>
 
@@ -398,13 +466,14 @@
             <tr>
               <th>Date / Time</th>
               <th>Label</th>
-              <th>Code</th>
-              <th>Block Min</th>
+              <th>Selected Codes &amp; Allotments</th>
+              <th>Allotment Min</th>
+              <th>Session Min</th>
               <th></th>
             </tr>
           </thead>
           <tbody id="historyBody">
-            <tr><td colspan="5" style="color:var(--muted);">No completed sessions logged yet.</td></tr>
+            <tr><td colspan="6" style="color:var(--muted);">No completed sessions logged yet.</td></tr>
           </tbody>
         </table>
       </div>
@@ -417,22 +486,22 @@
     const PUSH_API_BASE = "https://code-timer-push.j-andrew-cloud.workers.dev";
     const VAPID_PUBLIC_KEY = "BM3e3H4gdUVLWtzyQSUa3h-5vbC5m6laMhoW4KgQriQJGOqD6DnYOOtvTpBRFCilEtwf3XX5AanUFed3QTn1Olo";
 
-    const BLOCK_MINUTES = 53;
-    const BLOCK_MS = BLOCK_MINUTES * 60 * 1000;
-    const STORAGE_KEY = "clinical_53_picklist_state_v1";
-    const HISTORY_KEY = "clinical_53_picklist_history_v1";
-    const PUSH_BLOCK_ID = "session-53-block";
+    const SESSION_MINUTES = 53;
+    const SESSION_MS = SESSION_MINUTES * 60 * 1000;
+    const STORAGE_KEY = "clinical_53_allotment_state_v2";
+    const HISTORY_KEY = "clinical_53_allotment_history_v2";
+    const PUSH_SESSION_END_ID = "session-53-end";
 
-    // Set time options paired with codes; timer block remains 53 minutes.
-    const CODE_PICKLIST = [
-      { code: "90837", label: "Psychotherapy 53m+", presetMin: 53, note: "Standard 53+ min psychotherapy" },
-      { code: "90791", label: "Diagnostic Eval", presetMin: 53, note: "Diagnostic evaluation block" },
-      { code: "90834", label: "Psychotherapy ~45m", presetMin: 45, note: "45m preset code (53m timer cap)" },
-      { code: "90832", label: "Psychotherapy ~30m", presetMin: 30, note: "30m preset code (53m timer cap)" },
-      { code: "90846", label: "Family w/o Pt", presetMin: 50, note: "Family therapy without patient" },
-      { code: "90847", label: "Family w/ Pt", presetMin: 50, note: "Family therapy with patient" },
-      { code: "90839", label: "Crisis First 60m", presetMin: 53, note: "Crisis initial block (53m timer)" },
-      { code: "90840", label: "Crisis Add-On", presetMin: 30, note: "Crisis add-on preset (53m timer)" }
+    // Adjust code names/labels as needed; each code has a 30-min or 15-min allotment.
+    const CODE_CATALOG = [
+      { code: "97530", label: "Therapeutic Activities", allotmentMin: 30 },
+      { code: "97110", label: "Therapeutic Exercise", allotmentMin: 30 },
+      { code: "97112", label: "Neuromuscular Re-Ed", allotmentMin: 30 },
+      { code: "92507", label: "Speech/Language Treatment", allotmentMin: 30 },
+      { code: "97535", label: "Self-Care / Home Mgmt", allotmentMin: 15 },
+      { code: "97140", label: "Manual Therapy", allotmentMin: 15 },
+      { code: "96110", label: "Developmental Screening", allotmentMin: 15 },
+      { code: "90832", label: "Brief Session Add-On", allotmentMin: 15 }
     ];
 
     const els = {
@@ -440,12 +509,20 @@
       pushBadge: document.getElementById("pushBadge"),
       enablePushBtn: document.getElementById("enablePushBtn"),
       testPushBtn: document.getElementById("testPushBtn"),
+      checkpointBanner: document.getElementById("checkpointBanner"),
+      checkpointBannerText: document.getElementById("checkpointBannerText"),
+      focusPicklistBtn: document.getElementById("focusPicklistBtn"),
+      dismissBannerBtn: document.getElementById("dismissBannerBtn"),
       codePicklist: document.getElementById("codePicklist"),
-      codeSummaryBox: document.getElementById("codeSummaryBox"),
-      activeCodeLabel: document.getElementById("activeCodeLabel"),
+      addCodeBtn: document.getElementById("addCodeBtn"),
+      selectedCodesList: document.getElementById("selectedCodesList"),
+      allotmentSummaryBox: document.getElementById("allotmentSummaryBox"),
+      activeCodesLabel: document.getElementById("activeCodesLabel"),
+      allotmentCapLabel: document.getElementById("allotmentCapLabel"),
       countdownDisplay: document.getElementById("countdownDisplay"),
       progressBar: document.getElementById("progressBar"),
       statusLabel: document.getElementById("statusLabel"),
+      nextCheckpointLabel: document.getElementById("nextCheckpointLabel"),
       elapsedLabel: document.getElementById("elapsedLabel"),
       clientLabel: document.getElementById("clientLabel"),
       alertSoundMode: document.getElementById("alertSoundMode"),
@@ -463,6 +540,7 @@
     let history = loadHistory();
     let pushSubscription = null;
     let toastTimer = null;
+    let scheduledCheckpointIds = [];
 
     function escapeHtml(value) {
       return String(value ?? "")
@@ -476,12 +554,13 @@
     function defaultState() {
       return {
         sessionId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        selectedCode: CODE_PICKLIST[0].code,
+        selectedCodes: [], // { uid, code, label, allotmentMin, fired }
         clientLabel: "",
         alertSoundMode: "chime",
         status: "idle", // idle | running | paused
         startedAt: null,
-        remainingMsOnPause: null
+        remainingMsOnPause: null,
+        pendingPrompt: null // { code, allotmentMin, cumulativeMin }
       };
     }
 
@@ -512,15 +591,32 @@
       localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
     }
 
-    function getSelectedCodeMeta() {
-      return CODE_PICKLIST.find((c) => c.code === state.selectedCode) || CODE_PICKLIST[0];
+    function totalAllotmentMin() {
+      return (state.selectedCodes || []).reduce((sum, c) => sum + Number(c.allotmentMin || 0), 0);
+    }
+
+    function getCheckpoints() {
+      let cumulativeMin = 0;
+      return (state.selectedCodes || []).map((c, idx) => {
+        cumulativeMin += Number(c.allotmentMin || 0);
+        return {
+          idx,
+          uid: c.uid,
+          code: c.code,
+          label: c.label,
+          allotmentMin: Number(c.allotmentMin || 0),
+          cumulativeMin,
+          cumulativeMs: cumulativeMin * 60 * 1000,
+          fired: Boolean(c.fired)
+        };
+      });
     }
 
     function showToast(msg) {
       els.toast.textContent = msg;
       els.toast.classList.remove("hidden");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3400);
+      toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3600);
     }
 
     function formatMs(ms) {
@@ -530,20 +626,24 @@
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    function getRemainingMs(now = Date.now()) {
+    function getElapsedMs(now = Date.now()) {
       if (state.status === "running" && state.startedAt) {
-        return Math.max(0, BLOCK_MS - (now - state.startedAt));
+        return Math.min(SESSION_MS, Math.max(0, now - state.startedAt));
       }
       if (state.status === "paused" && typeof state.remainingMsOnPause === "number") {
-        return Math.max(0, state.remainingMsOnPause);
+        return Math.min(SESSION_MS, Math.max(0, SESSION_MS - state.remainingMsOnPause));
       }
-      return BLOCK_MS;
+      return 0;
+    }
+
+    function getRemainingMs(now = Date.now()) {
+      return Math.max(0, SESSION_MS - getElapsedMs(now));
     }
 
     function playCue() {
       if (state.alertSoundMode === "silent") return;
       try {
-        if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
+        if (navigator.vibrate) navigator.vibrate([220, 120, 220]);
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
@@ -558,7 +658,7 @@
         setTimeout(() => {
           osc.stop();
           ctx.close();
-        }, 380);
+        }, 420);
       } catch {}
     }
 
@@ -675,85 +775,174 @@
       } catch {}
     }
 
-    function startTimer() {
-      const meta = getSelectedCodeMeta();
+    async function syncCheckpointPushes(elapsedMs) {
+      for (const oldId of scheduledCheckpointIds) {
+        await cancelRemotePush(oldId);
+      }
+      scheduledCheckpointIds = [];
+
+      const checkpoints = getCheckpoints();
+      for (const cp of checkpoints) {
+        if (cp.fired) continue;
+        const delayMs = cp.cumulativeMs - elapsedMs;
+        if (delayMs > 0 && delayMs < SESSION_MS) {
+          const id = `${state.sessionId}-${cp.uid}`;
+          scheduledCheckpointIds.push(id);
+          await scheduleRemotePush(
+            id,
+            delayMs,
+            `Code ${cp.code} Allotment Complete (${cp.allotmentMin}m)`,
+            `At ${cp.cumulativeMin}m of 53m session — pick the next code if continuing.`
+          );
+        }
+      }
+    }
+
+    async function cancelAllSessionPushes() {
+      await cancelRemotePush(PUSH_SESSION_END_ID);
+      for (const oldId of scheduledCheckpointIds) {
+        await cancelRemotePush(oldId);
+      }
+      scheduledCheckpointIds = [];
+    }
+
+    function addSelectedCode() {
+      const chosen = CODE_CATALOG.find((c) => c.code === els.codePicklist.value);
+      if (!chosen) return;
+
+      const newEntry = {
+        uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        code: chosen.code,
+        label: chosen.label,
+        allotmentMin: chosen.allotmentMin,
+        fired: false
+      };
+
+      state.selectedCodes.push(newEntry);
+      state.pendingPrompt = null;
+      saveState();
+
+      renderBanner();
+      renderSelectedCodes();
+      renderSummary();
+      renderClock();
+
+      if (state.status === "running") {
+        syncCheckpointPushes(getElapsedMs());
+      }
+    }
+
+    function removeSelectedCode(uid) {
+      state.selectedCodes = state.selectedCodes.filter((c) => c.uid !== uid);
+      saveState();
+      renderSelectedCodes();
+      renderSummary();
+      renderClock();
+      if (state.status === "running") {
+        syncCheckpointPushes(getElapsedMs());
+      }
+    }
+
+    async function startTimer() {
       const now = Date.now();
       const remainingMs =
         state.status === "paused" && typeof state.remainingMsOnPause === "number"
           ? state.remainingMsOnPause
-          : BLOCK_MS;
+          : SESSION_MS;
 
       state.status = "running";
-      state.startedAt = now - (BLOCK_MS - remainingMs);
+      state.startedAt = now - (SESSION_MS - remainingMs);
       state.remainingMsOnPause = null;
       saveState();
 
-      scheduleRemotePush(
-        PUSH_BLOCK_ID,
+      const elapsedMs = SESSION_MS - remainingMs;
+      await syncCheckpointPushes(elapsedMs);
+
+      const codesSummary = state.selectedCodes.map((c) => `${c.code} (${c.allotmentMin}m)`).join(", ") || "53-min session";
+      await scheduleRemotePush(
+        PUSH_SESSION_END_ID,
         remainingMs,
-        `53-Min Session Complete (${meta.code})`,
-        `${meta.label} session block finished${state.clientLabel ? ` (${state.clientLabel})` : ""}.`
+        "53-Min Session Complete",
+        `Codes: ${codesSummary}${state.clientLabel ? ` (${state.clientLabel})` : ""}.`
       );
 
       renderClock();
     }
 
-    function pauseTimer() {
+    async function pauseTimer() {
       if (state.status !== "running") return;
       state.remainingMsOnPause = getRemainingMs();
       state.status = "paused";
       state.startedAt = null;
       saveState();
-      cancelRemotePush(PUSH_BLOCK_ID);
+      await cancelAllSessionPushes();
       renderClock();
     }
 
-    function finishAndLog(early = false) {
-      const meta = getSelectedCodeMeta();
-      cancelRemotePush(PUSH_BLOCK_ID);
+    async function finishAndLog(early = false) {
+      await cancelAllSessionPushes();
       playCue();
 
+      const allotmentMin = totalAllotmentMin();
       history.unshift({
         id: state.sessionId,
         endedAt: new Date().toISOString(),
         label: state.clientLabel || "Session",
-        code: meta.code,
-        codeLabel: meta.label,
-        minutes: BLOCK_MINUTES,
+        codes: state.selectedCodes.map(({ code, label, allotmentMin: m }) => ({ code, label, allotmentMin: m })),
+        allotmentMin,
+        sessionMinutes: SESSION_MINUTES,
         early
       });
       history = history.slice(0, 200);
       saveHistory();
 
-      const keepCode = state.selectedCode;
+      const keepCodes = state.selectedCodes.map(({ code, label, allotmentMin: m }) => ({
+        uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        code,
+        label,
+        allotmentMin: m,
+        fired: false
+      }));
       const keepLabel = state.clientLabel;
       const keepCue = state.alertSoundMode;
 
       state = defaultState();
-      state.selectedCode = keepCode;
+      state.selectedCodes = keepCodes;
       state.clientLabel = keepLabel;
       state.alertSoundMode = keepCue;
       saveState();
 
+      renderBanner();
+      renderSelectedCodes();
+      renderSummary();
       renderClock();
       renderHistory();
-      showToast(`Logged ${meta.code} (53 min).`);
+      showToast(`Session logged (${allotmentMin}m code allotment / 53m session).`);
     }
 
-    function resetTimer() {
-      cancelRemotePush(PUSH_BLOCK_ID);
-      const keepCode = state.selectedCode;
+    async function resetTimer() {
+      await cancelAllSessionPushes();
+      const keepCodes = state.selectedCodes.map(({ code, label, allotmentMin: m }) => ({
+        uid: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        code,
+        label,
+        allotmentMin: m,
+        fired: false
+      }));
       const keepLabel = state.clientLabel;
       const keepCue = state.alertSoundMode;
 
       state = defaultState();
-      state.selectedCode = keepCode;
+      state.selectedCodes = keepCodes;
       state.clientLabel = keepLabel;
       state.alertSoundMode = keepCue;
       saveState();
 
+      renderBanner();
+      renderSelectedCodes();
+      renderSummary();
       renderClock();
-      showToast("Timer reset to 53:00.");
+      showToast("53-minute timer reset.");
     }
 
     function deleteHistoryEntry(id) {
@@ -780,15 +969,16 @@
         return;
       }
       const rows = [
-        ["Ended At", "Label", "Code", "Description", "Block Minutes", "Early Finish"].map(csvEscape).join(",")
+        ["Ended At", "Label", "Codes & Allotments", "Allotment Min", "Session Min", "Early Finish"].map(csvEscape).join(",")
       ];
       for (const item of history) {
+        const codesText = (item.codes || []).map((c) => `${c.code}(${c.allotmentMin}m)`).join(" + ");
         rows.push([
           item.endedAt,
           item.label,
-          item.code,
-          item.codeLabel,
-          item.minutes,
+          codesText,
+          item.allotmentMin ?? 0,
+          item.sessionMinutes ?? SESSION_MINUTES,
           item.early ? "Yes" : "No"
         ].map(csvEscape).join(","));
       }
@@ -802,33 +992,81 @@
     }
 
     function renderPicklist() {
-      els.codePicklist.innerHTML = CODE_PICKLIST.map((c) => `
-        <option value="${escapeHtml(c.code)}">${escapeHtml(c.code)} — ${escapeHtml(c.label)} (preset ${c.presetMin}m)</option>
+      els.codePicklist.innerHTML = CODE_CATALOG.map((c) => `
+        <option value="${escapeHtml(c.code)}">${escapeHtml(c.code)} — ${escapeHtml(c.label)} (${c.allotmentMin}m allotment)</option>
       `).join("");
-      els.codePicklist.value = getSelectedCodeMeta().code;
+    }
+
+    function renderBanner() {
+      if (!state.pendingPrompt) {
+        els.checkpointBanner.classList.add("hidden");
+        return;
+      }
+      const p = state.pendingPrompt;
+      els.checkpointBannerText.textContent =
+        `Code ${p.code} (${p.allotmentMin}m allotment) reached ${p.cumulativeMin}m — select your next code to continue.`;
+      els.checkpointBanner.classList.remove("hidden");
+    }
+
+    function renderSelectedCodes() {
+      if (!state.selectedCodes.length) {
+        els.selectedCodesList.innerHTML = `<div class="hint" style="margin:0;">No codes selected yet. Pick a 30-min or 15-min code above.</div>`;
+        return;
+      }
+
+      const checkpoints = getCheckpoints();
+      els.selectedCodesList.innerHTML = checkpoints.map((cp) => `
+        <div class="code-chip ${cp.fired ? "done" : ""}">
+          <div>
+            <strong>${escapeHtml(cp.code)}</strong> — ${escapeHtml(cp.label)}
+            <span style="color:var(--muted);">(${cp.allotmentMin}m • alert at ${cp.cumulativeMin}m${cp.fired ? ", complete" : ""})</span>
+          </div>
+          <button type="button" data-remove="${escapeHtml(cp.uid)}">Remove</button>
+        </div>
+      `).join("");
+
+      els.selectedCodesList.querySelectorAll("button[data-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => removeSelectedCode(btn.dataset.remove));
+      });
     }
 
     function renderSummary() {
-      const meta = getSelectedCodeMeta();
-      els.codeSummaryBox.innerHTML = `
-        <div><strong>Selected:</strong> ${escapeHtml(meta.code)} — ${escapeHtml(meta.label)}</div>
-        <div style="color:var(--muted);margin-top:4px;">${escapeHtml(meta.note)} • Timer block: <strong>${BLOCK_MINUTES} minutes</strong></div>
+      const total = totalAllotmentMin();
+      const delta = SESSION_MINUTES - total;
+      els.allotmentSummaryBox.className = total > SESSION_MINUTES ? "summary-box over" : "summary-box";
+      els.allotmentSummaryBox.innerHTML = `
+        <div><strong>Selected Allotment Total:</strong> ${total} min / ${SESSION_MINUTES} min session</div>
+        <div style="color:var(--muted);margin-top:4px;">
+          ${total > SESSION_MINUTES
+            ? `Over 53-min session by ${Math.abs(delta)} min — remove a code if you want to stay within 53 minutes.`
+            : `${delta} min unallocated inside the 53-minute session.`}
+        </div>
       `;
     }
 
     function renderClock() {
-      const meta = getSelectedCodeMeta();
-      const remMs = getRemainingMs();
-      const elapsedMin = Math.floor((BLOCK_MS - remMs) / 60000);
-      const pct = Math.min(100, Math.max(0, ((BLOCK_MS - remMs) / BLOCK_MS) * 100));
+      const total = totalAllotmentMin();
+      const now = Date.now();
+      const elapsedMs = getElapsedMs(now);
+      const remMs = getRemainingMs(now);
+      const elapsedMin = Math.floor(elapsedMs / 60000);
+      const pct = Math.min(100, Math.max(0, (elapsedMs / SESSION_MS) * 100));
 
-      els.activeCodeLabel.textContent = `${meta.code} — ${meta.label}`;
+      els.activeCodesLabel.textContent = state.selectedCodes.length
+        ? state.selectedCodes.map((c) => `${c.code} (${c.allotmentMin}m)`).join(" + ")
+        : "No codes selected";
+      els.allotmentCapLabel.textContent = `Allotment: ${total} / ${SESSION_MINUTES} min`;
       els.countdownDisplay.textContent = formatMs(remMs);
       els.progressBar.style.width = `${pct.toFixed(1)}%`;
-      els.elapsedLabel.textContent = `${elapsedMin}m elapsed / ${BLOCK_MINUTES}m block`;
+      els.elapsedLabel.textContent = `${elapsedMin}m elapsed / ${SESSION_MINUTES}m session`;
       els.statusLabel.textContent =
         state.status === "running" ? "Running" :
         state.status === "paused" ? "Paused" : "Ready";
+
+      const nextCp = getCheckpoints().find((cp) => !cp.fired);
+      els.nextCheckpointLabel.textContent = nextCp
+        ? `Next checkpoint: ${nextCp.code} @ ${nextCp.cumulativeMin}m`
+        : "Next checkpoint: —";
 
       els.startBtn.disabled = state.status === "running";
       els.pauseBtn.disabled = state.status !== "running";
@@ -836,18 +1074,20 @@
 
     function renderHistory() {
       if (!history.length) {
-        els.historyBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No completed sessions logged yet.</td></tr>`;
+        els.historyBody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No completed sessions logged yet.</td></tr>`;
         return;
       }
 
       els.historyBody.innerHTML = history.map((item) => {
         const dt = new Date(item.endedAt).toLocaleString();
+        const codesText = (item.codes || []).map((c) => `${c.code} (${c.allotmentMin}m)`).join(" + ") || "None";
         return `
           <tr>
             <td>${escapeHtml(dt)}</td>
             <td>${escapeHtml(item.label || "Session")}</td>
-            <td><strong>${escapeHtml(item.code)}</strong> — ${escapeHtml(item.codeLabel || "")}</td>
-            <td>${Number(item.minutes) || BLOCK_MINUTES}${item.early ? " (early)" : ""}</td>
+            <td>${escapeHtml(codesText)}</td>
+            <td>${Number(item.allotmentMin) || 0}</td>
+            <td>${Number(item.sessionMinutes) || SESSION_MINUTES}${item.early ? " (early)" : ""}</td>
             <td><button type="button" data-del="${escapeHtml(item.id)}">Delete</button></td>
           </tr>
         `;
@@ -859,9 +1099,36 @@
     }
 
     function tick() {
-      if (state.status === "running" && getRemainingMs() <= 0) {
-        finishAndLog(false);
-        return;
+      if (state.status === "running") {
+        const now = Date.now();
+        const elapsedMs = getElapsedMs(now);
+        const checkpoints = getCheckpoints();
+        let firedAny = false;
+
+        for (const cp of checkpoints) {
+          if (!cp.fired && elapsedMs >= cp.cumulativeMs) {
+            state.selectedCodes[cp.idx].fired = true;
+            state.pendingPrompt = {
+              code: cp.code,
+              allotmentMin: cp.allotmentMin,
+              cumulativeMin: cp.cumulativeMin
+            };
+            firedAny = true;
+          }
+        }
+
+        if (firedAny) {
+          saveState();
+          playCue();
+          renderBanner();
+          renderSelectedCodes();
+          showToast(`${state.pendingPrompt.code} allotment complete — pick next code.`);
+        }
+
+        if (getRemainingMs(now) <= 0) {
+          finishAndLog(false);
+          return;
+        }
       }
       renderClock();
     }
@@ -869,11 +1136,17 @@
     els.clientLabel.value = state.clientLabel || "";
     els.alertSoundMode.value = state.alertSoundMode || "chime";
 
-    els.codePicklist.addEventListener("change", () => {
-      state.selectedCode = els.codePicklist.value;
+    els.addCodeBtn.addEventListener("click", addSelectedCode);
+
+    els.focusPicklistBtn.addEventListener("click", () => {
+      els.codePicklist.scrollIntoView({ behavior: "smooth", block: "center" });
+      els.codePicklist.focus();
+    });
+
+    els.dismissBannerBtn.addEventListener("click", () => {
+      state.pendingPrompt = null;
       saveState();
-      renderSummary();
-      renderClock();
+      renderBanner();
     });
 
     els.clientLabel.addEventListener("input", () => {
@@ -913,6 +1186,8 @@
     }
 
     renderPicklist();
+    renderBanner();
+    renderSelectedCodes();
     renderSummary();
     renderClock();
     renderHistory();
