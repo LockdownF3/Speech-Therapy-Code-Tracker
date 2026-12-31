@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clinical Code Timer & 53-Min Session Logger</title>
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Clinical Code Timer &amp; 53-Min Session Logger</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -124,7 +126,6 @@
       font-size: 1.1rem;
     }
 
-    /* 53-Min Session Builder */
     .session-53-bar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -382,6 +383,8 @@
         <div class="sub">Pick codes within the 53-min cap • Add the next code when one finishes • 100% local per-device storage</div>
       </div>
       <div class="session-meta">
+        <span class="badge" id="pushStatusBadge">Push: Off</span>
+        <button class="btn-ghost" id="enablePushBtn">Enable Lock-Screen Alerts</button>
         <input type="text" id="sessionLabelInput" placeholder="Session label / client ID..." />
         <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
         <button class="btn-danger" id="clearCurrentBtn">Clear Session</button>
@@ -490,9 +493,92 @@
     const STORAGE_KEY = "clinical_code_timer_53m_v1";
     const ALERT_REPEAT_MS = 2400;
 
+    // Replace these with your deployed Cloudflare Worker + VAPID public key
+    const PUSH_API_BASE = "https://YOUR-WORKER.workers.dev";
+    const VAPID_PUBLIC_KEY = "YOUR_PUBLIC_VAPID_KEY";
+
     let state = loadState();
     let audioCtx = null;
-    const activeAlerts = new Map(); // blockId -> { intervalId, toastEl }
+    let pushSubscription = null;
+    const activeAlerts = new Map();
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map((ch) => ch.charCodeAt(0)));
+    }
+
+    function updatePushBadge(text, ok = false) {
+      const el = document.getElementById("pushStatusBadge");
+      el.textContent = text;
+      el.className = ok ? "badge badge-ok" : "badge";
+    }
+
+    async function syncExistingPushSubscription() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        if (!reg) return;
+        pushSubscription = await reg.pushManager.getSubscription();
+        if (pushSubscription) updatePushBadge("Push: Ready", true);
+      } catch {}
+    }
+
+    async function enableLockScreenAlerts() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        alert("Web Push is not available here. On iPhone, open this page from your Home Screen icon.");
+        return;
+      }
+      if (VAPID_PUBLIC_KEY.startsWith("YOUR_") || PUSH_API_BASE.includes("YOUR-WORKER")) {
+        alert("Set PUSH_API_BASE and VAPID_PUBLIC_KEY in index.html first.");
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          updatePushBadge("Push: Blocked");
+          return;
+        }
+        const reg = await navigator.serviceWorker.register("./sw.js");
+        pushSubscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+        updatePushBadge("Push: Ready", true);
+      } catch (err) {
+        updatePushBadge("Push: Error");
+        alert("Could not enable push alerts: " + (err?.message || err));
+      }
+    }
+
+    async function schedulePushAlert(block, remainingMs) {
+      if (!pushSubscription || remainingMs <= 0) return;
+      try {
+        await fetch(`${PUSH_API_BASE}/schedule`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            blockId: block.id,
+            delayMs: remainingMs,
+            subscription: pushSubscription,
+            title: `Code ${block.code} Complete (${block.targetMin}m)`,
+            body: `${block.domain} — tap to complete or add next code.`
+          })
+        });
+      } catch {}
+    }
+
+    async function cancelPushAlert(blockId) {
+      if (!pushSubscription) return;
+      try {
+        await fetch(`${PUSH_API_BASE}/cancel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blockId, endpoint: pushSubscription.endpoint })
+        });
+      } catch {}
+    }
 
     function unlockAudio() {
       try {
@@ -583,19 +669,13 @@
       renderQueue();
     }
 
-    function triggerIosTimer(minutes) {
-      const shortcutName = encodeURIComponent("Code Timer + Alarm");
-      const input = encodeURIComponent(String(minutes));
-      window.location.href = `shortcuts://run-shortcut?name=${shortcutName}&input=text&text=${input}`;
-    }
-
     function defaultState() {
       return {
         currentSession: {
           id: "sess-" + Date.now(),
           startedAt: new Date().toISOString(),
           label: "",
-          blocks: [] // { id, code, domain, targetMin, status: 'running'|'paused'|'done', elapsedMs, startedAtMs, startIso, endIso, alerted }
+          blocks: []
         },
         history: []
       };
@@ -705,16 +785,16 @@
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
-      // Pause any currently running block
       for (const b of state.currentSession.blocks) {
         if (b.status === "running") {
           b.elapsedMs = getBlockElapsedMs(b, nowMs);
           b.startedAtMs = null;
           b.status = "paused";
+          cancelPushAlert(b.id);
         }
       }
 
-      state.currentSession.blocks.push({
+      const newBlock = {
         id: "blk-" + nowMs,
         code: meta.code,
         domain: meta.domain,
@@ -725,10 +805,12 @@
         startIso: nowIso,
         endIso: null,
         alerted: false
-      });
+      };
 
+      state.currentSession.blocks.push(newBlock);
       saveState();
       renderAll();
+      schedulePushAlert(newBlock, targetMin * 60 * 1000);
     }
 
     function toggleBlockRun(id) {
@@ -741,16 +823,22 @@
         target.elapsedMs = getBlockElapsedMs(target, nowMs);
         target.startedAtMs = null;
         target.status = "paused";
+        cancelPushAlert(target.id);
       } else {
         for (const b of state.currentSession.blocks) {
           if (b.status === "running") {
             b.elapsedMs = getBlockElapsedMs(b, nowMs);
             b.startedAtMs = null;
             b.status = "paused";
+            cancelPushAlert(b.id);
           }
         }
         target.status = "running";
         target.startedAtMs = nowMs;
+        const remainingMs = Math.max(0, target.targetMin * 60 * 1000 - target.elapsedMs);
+        if (!target.alerted && remainingMs > 0) {
+          schedulePushAlert(target, remainingMs);
+        }
       }
 
       saveState();
@@ -759,6 +847,7 @@
 
     function completeBlock(id) {
       stopAlert(id);
+      cancelPushAlert(id);
       const nowMs = Date.now();
       const target = state.currentSession.blocks.find((b) => b.id === id);
       if (!target || target.status === "done") return;
@@ -774,6 +863,7 @@
 
     function removeBlock(id) {
       stopAlert(id);
+      cancelPushAlert(id);
       state.currentSession.blocks = state.currentSession.blocks.filter((b) => b.id !== id);
       saveState();
       renderAll();
@@ -824,7 +914,6 @@
         const controls = b.status === "done"
           ? `<button class="btn-ghost" onclick="removeBlock('${b.id}')">Remove</button>`
           : `
-            <button class="btn-ghost" onclick="triggerIosTimer(${b.targetMin})" title="Send ${b.targetMin}m to iOS Clock Timer">OS Timer</button>
             ${isAlerting ? `<button class="btn-warn" onclick="stopAlert('${b.id}')">Stop Alert</button>` : ""}
             <button class="btn-primary" onclick="toggleBlockRun('${b.id}')">${b.status === "running" ? "Pause" : "Resume"}</button>
             <button class="btn-success" onclick="completeBlock('${b.id}')">Complete</button>
@@ -886,6 +975,7 @@
       const nowIso = new Date(nowMs).toISOString();
 
       for (const b of state.currentSession.blocks) {
+        cancelPushAlert(b.id);
         if (b.status !== "done") {
           b.elapsedMs = getBlockElapsedMs(b, nowMs);
           b.startedAtMs = null;
@@ -910,6 +1000,7 @@
 
     function clearCurrentSession() {
       stopAllAlerts();
+      for (const b of state.currentSession.blocks) cancelPushAlert(b.id);
       document.getElementById("sessionLabelInput").value = "";
       state.currentSession = defaultState().currentSession;
       saveState();
@@ -997,6 +1088,7 @@
       renderHistory();
     }
 
+    document.getElementById("enablePushBtn").addEventListener("click", enableLockScreenAlerts);
     document.getElementById("codeSelect").addEventListener("change", populateDurationDropdown);
     document.getElementById("addCodeBtn").addEventListener("click", addAndStartCode);
     document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
@@ -1015,6 +1107,7 @@
     });
 
     document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
+    syncExistingPushSubscription();
     renderAll();
 
     setInterval(() => {
