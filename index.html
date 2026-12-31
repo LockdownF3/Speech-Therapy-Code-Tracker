@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Clinical Code Timer & Session Logger</title>
+  <title>Clinical Code Timer & 53-Min Session Logger</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -90,6 +90,7 @@
     }
 
     button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary { background: #0284c7; }
     .btn-success { background: #16a34a; }
@@ -99,148 +100,6 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
-    }
-
-    .btn-alert-on {
-      background: #0d9488;
-      border: 1px solid #14b8a6;
-    }
-
-    .domain-block {
-      margin-bottom: 22px;
-    }
-
-    .domain-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--accent);
-      margin: 0 0 10px 4px;
-    }
-
-    .pair-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 14px;
-    }
-
-    .code-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .code-card.running {
-      border-color: var(--ok);
-      box-shadow: 0 0 0 1px var(--ok);
-    }
-
-    .code-card.alerting {
-      border-color: var(--warn);
-      animation: pulseAlert 1.2s ease-in-out infinite;
-    }
-
-    @keyframes pulseAlert {
-      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85); }
-      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-    }
-
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .code-num {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.05rem;
-      font-weight: 800;
-    }
-
-    .code-name {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .rule-pill {
-      font-size: 0.74rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: #cbd5e1;
-      white-space: nowrap;
-    }
-
-    .tone-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .tone-row select {
-      padding: 4px 8px;
-      font-size: 0.78rem;
-      border-radius: 6px;
-    }
-
-    .timer-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-    }
-
-    .elapsed {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.65rem;
-      font-weight: 700;
-    }
-
-    .completions-box {
-      text-align: right;
-    }
-
-    .completions-val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.2rem;
-      font-weight: 800;
-      color: #86efac;
-    }
-
-    .completions-lbl {
-      font-size: 0.72rem;
-      color: var(--muted);
-    }
-
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      min-height: 1.1em;
-    }
-
-    .card-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .toggle-btn {
-      flex: 1;
-      background: #2563eb;
-    }
-
-    .toggle-btn.stop {
-      background: var(--danger);
     }
 
     .panel {
@@ -263,6 +122,124 @@
     .panel-header h2 {
       margin: 0;
       font-size: 1.1rem;
+    }
+
+    /* 53-Min Session Builder */
+    .session-53-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .builder-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .builder-row select {
+      min-width: 210px;
+      flex: 1;
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .queue-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .queue-item.active {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 1px var(--ok);
+    }
+
+    .queue-item.alerting {
+      border-color: var(--warn);
+      animation: pulseAlert 1.2s ease-in-out infinite;
+    }
+
+    .queue-item.done {
+      opacity: 0.72;
+      border-color: #166534;
+    }
+
+    @keyframes pulseAlert {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85); }
+      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+
+    .badge {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .badge-ok { border-color: #16a34a; color: #86efac; }
+    .badge-warn { border-color: #f59e0b; color: #fde68a; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
     .summary-strip {
@@ -303,14 +280,10 @@
       font-weight: 600;
     }
 
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
     .empty {
       text-align: center;
       color: var(--muted);
-      padding: 20px;
+      padding: 18px;
     }
 
     .history-item {
@@ -405,23 +378,60 @@
   <div class="app">
     <header>
       <div>
-        <h1>Clinical Code Single-Active Timer</h1>
-        <div class="sub">One active code timer at a time (auto-switches on start) • Track 30-min &amp; 8-min/15-min completions • Log &amp; review sessions</div>
+        <h1>Clinical Code 53-Min Session Timer</h1>
+        <div class="sub">Pick codes within the 53-min cap • Add the next code when one finishes • 100% local per-device storage</div>
       </div>
       <div class="session-meta">
-        <input type="text" id="sessionLabelInput" placeholder="Current session label / client ID..." />
-        <!-- <button class="btn-primary" id="enableAlertsBtn">Enable Alerts &amp; Test Tone</button> -->
+        <input type="text" id="sessionLabelInput" placeholder="Session label / client ID..." />
         <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
-        <button class="btn-danger" id="clearCurrentBtn">Clear Current Session</button>
+        <button class="btn-danger" id="clearCurrentBtn">Clear Session</button>
       </div>
     </header>
 
-    <div id="codesContainer"></div>
+    <!-- 53-Minute Session Builder & Live Runner -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>53-Minute Session Builder</h2>
+        <span class="badge" id="sessionStatusBadge">0 / 53 min allocated</span>
+      </div>
 
+      <div class="session-53-bar">
+        <div class="stat-box">
+          <div class="stat-label">Session Cap</div>
+          <div class="stat-val">53:00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Allocated / Used</div>
+          <div class="stat-val" id="allocatedMinVal">0 min</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Remaining Budget</div>
+          <div class="stat-val" id="remainingMinVal" style="color: var(--accent);">53 min</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Active Code Timer</div>
+          <div class="stat-val" id="activeTimerDisplay">00:00</div>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="sessionProgressFill"></div>
+      </div>
+
+      <div class="builder-row" id="addCodeBar">
+        <select id="codeSelect"></select>
+        <select id="durationSelect"></select>
+        <button class="btn-primary" id="addCodeBtn">+ Add &amp; Start Code</button>
+      </div>
+
+      <div class="queue-list" id="queueList"></div>
+    </section>
+
+    <!-- Current Session Log -->
     <section class="panel">
       <div class="panel-header">
         <h2>Current Session — Code Summary &amp; Run Log</h2>
-        <span class="sub" id="currentRunCount">0 timer intervals</span>
+        <span class="sub" id="currentRunCount">0 completed blocks</span>
       </div>
       <div class="summary-strip" id="currentSummaryStrip"></div>
       <div style="overflow-x:auto;">
@@ -430,11 +440,11 @@
             <tr>
               <th>Code</th>
               <th>Domain</th>
+              <th>Target</th>
               <th>Start</th>
               <th>End</th>
-              <th>Duration</th>
-              <th>Total Code Time</th>
-              <th>Completions</th>
+              <th>Actual Duration</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody id="currentRunsBody"></tbody>
@@ -442,6 +452,7 @@
       </div>
     </section>
 
+    <!-- History -->
     <section class="panel">
       <div class="panel-header">
         <h2>Saved Session History</h2>
@@ -456,45 +467,32 @@
 
   <script>
     const CODES = [
-      // Temporary test code (remove before production clinical use)
-      // { code: "TEST-30S", domain: "Testing", label: "Alert & Tone Test (30-sec)", mode: "30s", badge: "30-sec test" },
+      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", allowedMin: [30] },
+      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8/15/23-min)", allowedMin: [8, 15, 23] },
 
-      // Combined Speech and Language
-      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", allowedMin: [30] },
+      { code: "92657", domain: "Speech Sound Production", label: "Speech Sound Production (8/15/23-min)", allowedMin: [8, 15, 23] },
 
-      // Speech Sound Production
-      { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92657", domain: "Speech Sound Production", label: "Speech Sound Production (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      { code: "92658", domain: "Language", label: "Language (30-min)", allowedMin: [30] },
+      { code: "92659", domain: "Language", label: "Language (8/15/23-min)", allowedMin: [8, 15, 23] },
 
-      // Language
-      { code: "92658", domain: "Language", label: "Language (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92659", domain: "Language", label: "Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", allowedMin: [30] },
+      { code: "92655", domain: "Fluency", label: "Fluency (8/15/23-min)", allowedMin: [8, 15, 23] },
 
-      // Fluency
-      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", allowedMin: [30] },
+      { code: "92663", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (8/15/23-min)", allowedMin: [8, 15, 23] },
 
-      // Voice / Upper Airway / Resonance
-      { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92663", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
-
-      // Cognitive Function
-      { code: "97129", domain: "Cognitive Function", label: "Cognitive Function (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "97130", domain: "Cognitive Function", label: "Cognitive Function (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" }
+      { code: "97129", domain: "Cognitive Function", label: "Cognitive Function (30-min)", allowedMin: [30] },
+      { code: "97130", domain: "Cognitive Function", label: "Cognitive Function (8/15/23-min)", allowedMin: [8, 15, 23] }
     ];
 
-    const STORAGE_KEY = "clinical_code_timer_v2";
-    const THIRTY_SEC_MS = 30 * 1000;
-    const THIRTY_MIN_MS = 30 * 60 * 1000;
-    const EIGHT_MIN_MS = 8 * 60 * 1000;
-    const FIFTEEN_MIN_MS = 15 * 60 * 1000;
-    const TONE_OPTIONS_MIN = [8, 15, 23];
+    const SESSION_CAP_MIN = 53;
+    const STORAGE_KEY = "clinical_code_timer_53m_v1";
     const ALERT_REPEAT_MS = 2400;
 
     let state = loadState();
     let audioCtx = null;
-    const activeAlerts = new Map(); // code -> { intervalId, title, body, toastEl }
+    const activeAlerts = new Map(); // blockId -> { intervalId, toastEl }
 
     function unlockAudio() {
       try {
@@ -504,9 +502,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
-        }
+        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
         return audioCtx;
       } catch {
         return null;
@@ -517,9 +513,7 @@
       const ctx = unlockAudio();
       if (!ctx) return;
       try {
-        if (ctx.state === "suspended") {
-          await ctx.resume();
-        }
+        if (ctx.state === "suspended") await ctx.resume();
         const now = ctx.currentTime + 0.02;
         const notes = [
           { freq: 880, start: 0, dur: 0.18 },
@@ -542,36 +536,25 @@
       } catch {}
     }
 
-    function stopAlert(code) {
-      const entry = activeAlerts.get(code);
+    function stopAlert(blockId) {
+      const entry = activeAlerts.get(blockId);
       if (!entry) return;
       clearInterval(entry.intervalId);
-      if (entry.toastEl && entry.toastEl.parentNode) {
-        entry.toastEl.remove();
-      }
-      activeAlerts.delete(code);
-
-      const card = document.getElementById(`card-${code}`);
-      if (card) card.classList.remove("alerting");
-      const alertBtn = document.getElementById(`alert-stop-${code}`);
-      if (alertBtn) alertBtn.style.display = "none";
+      if (entry.toastEl && entry.toastEl.parentNode) entry.toastEl.remove();
+      activeAlerts.delete(blockId);
+      renderQueue();
     }
 
     function stopAllAlerts() {
-      for (const code of [...activeAlerts.keys()]) {
-        stopAlert(code);
-      }
+      for (const id of [...activeAlerts.keys()]) stopAlert(id);
     }
 
-    function showPersistentToast(code, title, body) {
-      const container = document.getElementById("toastContainer");
-      const existing = activeAlerts.get(code);
-      if (existing && existing.toastEl && existing.toastEl.parentNode) {
-        existing.toastEl.querySelector(".toast-title").textContent = title;
-        existing.toastEl.querySelector(".toast-body").textContent = body;
-        return existing.toastEl;
-      }
+    function triggerAlert(block) {
+      if (activeAlerts.has(block.id)) return;
+      const title = `Code ${block.code} Complete (${block.targetMin}m)`;
+      const body = `${block.domain} — Stop alert and add the next code.`;
 
+      const container = document.getElementById("toastContainer");
       const toast = document.createElement("div");
       toast.className = "toast";
       toast.innerHTML = `
@@ -581,98 +564,29 @@
         </div>
         <button class="btn-warn" style="padding:6px 11px;font-size:0.78rem;white-space:nowrap;">Stop Alert</button>
       `;
-      toast.querySelector("button").addEventListener("click", () => stopAlert(code));
+      toast.querySelector("button").addEventListener("click", () => stopAlert(block.id));
       container.appendChild(toast);
-      return toast;
-    }
 
-    function triggerCompletionAlert(item, detailText, badgeCount) {
-      const title = `Code ${item.code} Tone (${badgeCount})`;
-      const body = `${item.label} — ${detailText}`;
-
-      const card = document.getElementById(`card-${item.code}`);
-      if (card) card.classList.add("alerting");
-      const alertBtn = document.getElementById(`alert-stop-${item.code}`);
-      if (alertBtn) alertBtn.style.display = "inline-block";
-
-      const toastEl = showPersistentToast(item.code, title, body);
-
-      if (activeAlerts.has(item.code)) {
-        const prev = activeAlerts.get(item.code);
-        prev.title = title;
-        prev.body = body;
-        prev.toastEl = toastEl;
-      } else {
-        const fire = () => {
-          playCompletionTone();
-          if (navigator.vibrate) {
-            try { navigator.vibrate([250, 120, 250]); } catch {}
-          }
-        };
-        fire();
-        const intervalId = setInterval(fire, ALERT_REPEAT_MS);
-        activeAlerts.set(item.code, { intervalId, title, body, toastEl });
-      }
+      const fire = () => {
+        playCompletionTone();
+        if (navigator.vibrate) {
+          try { navigator.vibrate([250, 120, 250]); } catch {}
+        }
+      };
+      fire();
+      const intervalId = setInterval(fire, ALERT_REPEAT_MS);
+      activeAlerts.set(block.id, { intervalId, toastEl: toast });
 
       if ("Notification" in window && Notification.permission === "granted") {
-        try {
-          new Notification(title, { body, requireInteraction: true });
-        } catch {}
+        try { new Notification(title, { body, requireInteraction: true }); } catch {}
       }
+      renderQueue();
     }
 
-    function updateAlertsButtonLabel() {
-      const btn = document.getElementById("enableAlertsBtn");
-      if (!btn) return;
-      if (!("Notification" in window)) {
-        btn.textContent = "Test Tone (In-App Alerts)";
-        btn.classList.remove("btn-alert-on");
-        return;
-      }
-      if (Notification.permission === "granted") {
-        btn.textContent = "Alerts On • Test Tone";
-        btn.classList.add("btn-alert-on");
-      } else if (Notification.permission === "denied") {
-        btn.textContent = "Notifications Blocked • Test Tone";
-        btn.classList.remove("btn-alert-on");
-      } else {
-        btn.textContent = "Enable Alerts & Test Tone";
-        btn.classList.remove("btn-alert-on");
-      }
-    }
-
-    async function handleEnableAlertsClick() {
-      unlockAudio();
-      playCompletionTone();
-
-      if ("Notification" in window && Notification.permission === "default") {
-        try {
-          await Notification.requestPermission();
-        } catch {}
-      }
-
-      updateAlertsButtonLabel();
-      showToastOnce("Alerts Ready", "Completion tone tested. Alerts will repeat until you tap Stop Alert.");
-    }
-
-    function showToastOnce(title, body) {
-      const container = document.getElementById("toastContainer");
-      const toast = document.createElement("div");
-      toast.className = "toast";
-      toast.style.borderColor = "var(--accent)";
-      toast.style.borderLeftColor = "var(--ok)";
-      toast.innerHTML = `
-        <div>
-          <div class="toast-title">${escapeHtml(title)}</div>
-          <div class="toast-body">${escapeHtml(body)}</div>
-        </div>
-        <button class="btn-ghost" style="padding:4px 9px;font-size:0.78rem;">OK</button>
-      `;
-      toast.querySelector("button").addEventListener("click", () => toast.remove());
-      container.appendChild(toast);
-      setTimeout(() => {
-        if (toast.parentNode) toast.remove();
-      }, 6000);
+    function triggerIosTimer(minutes) {
+      const shortcutName = encodeURIComponent("Code Timer + Alarm");
+      const input = encodeURIComponent(String(minutes));
+      window.location.href = `shortcuts://run-shortcut?name=${shortcutName}&input=text&text=${input}`;
     }
 
     function defaultState() {
@@ -681,10 +595,7 @@
           id: "sess-" + Date.now(),
           startedAt: new Date().toISOString(),
           label: "",
-          activeTimers: {},
-          runs: [],
-          lastAlertedCompletions: {},
-          toneThresholdMin: {}
+          blocks: [] // { id, code, domain, targetMin, status: 'running'|'paused'|'done', elapsedMs, startedAtMs, startIso, endIso, alerted }
         },
         history: []
       };
@@ -695,18 +606,11 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        const def = defaultState();
-        const activeTimers = (parsed.currentSession && parsed.currentSession.activeTimers) || {};
-        const activeEntries = Object.entries(activeTimers);
-        const normalizedActive = activeEntries.length > 0 ? { [activeEntries[0][0]]: activeEntries[0][1] } : {};
         return {
           currentSession: {
-            ...def.currentSession,
+            ...defaultState().currentSession,
             ...(parsed.currentSession || {}),
-            activeTimers: normalizedActive,
-            runs: (parsed.currentSession && Array.isArray(parsed.currentSession.runs)) ? parsed.currentSession.runs : [],
-            lastAlertedCompletions: (parsed.currentSession && parsed.currentSession.lastAlertedCompletions) || {},
-            toneThresholdMin: (parsed.currentSession && parsed.currentSession.toneThresholdMin) || {}
+            blocks: Array.isArray(parsed.currentSession?.blocks) ? parsed.currentSession.blocks : []
           },
           history: Array.isArray(parsed.history) ? parsed.history : []
         };
@@ -719,450 +623,343 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function getToneThresholdMin(code) {
-      const val = Number(state.currentSession.toneThresholdMin?.[code]);
-      return TONE_OPTIONS_MIN.includes(val) ? val : 8;
+    function getAllocatedMinutes() {
+      return state.currentSession.blocks.reduce((sum, b) => sum + b.targetMin, 0);
     }
 
-    function computeCompletions(mode, totalMs) {
-      if (mode === "30s") {
-        return Math.floor(totalMs / THIRTY_SEC_MS);
-      }
-      if (mode === "30m") {
-        return Math.floor(totalMs / THIRTY_MIN_MS);
-      }
-      if (totalMs < EIGHT_MIN_MS) return 0;
-      return 1 + Math.floor((totalMs - EIGHT_MIN_MS) / FIFTEEN_MIN_MS);
+    function getRemainingMinutes() {
+      return Math.max(0, SESSION_CAP_MIN - getAllocatedMinutes());
     }
 
-    function computeToneMilestones(item, totalMs) {
-      if (item.mode === "30s") {
-        return Math.floor(totalMs / THIRTY_SEC_MS);
+    function getBlockElapsedMs(b, nowMs = Date.now()) {
+      if (b.status === "running" && b.startedAtMs) {
+        return b.elapsedMs + Math.max(0, nowMs - b.startedAtMs);
       }
-      if (item.mode === "30m") {
-        return Math.floor(totalMs / THIRTY_MIN_MS);
-      }
-      const thresholdMs = getToneThresholdMin(item.code) * 60 * 1000;
-      if (totalMs < thresholdMs) return 0;
-      return 1 + Math.floor((totalMs - thresholdMs) / FIFTEEN_MIN_MS);
+      return b.elapsedMs;
     }
 
-    function formatDuration(ms) {
+    function formatMMSS(ms) {
       const sec = Math.max(0, Math.floor(ms / 1000));
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
+      const m = Math.floor(sec / 60);
       const s = sec % 60;
-      const p = (n) => String(n).padStart(2, "0");
-      return `${p(h)}:${p(m)}:${p(s)}`;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
     function formatTimeShort(iso) {
-      return new Date(iso).toLocaleTimeString([], {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      });
+      return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
     }
 
     function formatDateTime(iso) {
-      return new Date(iso).toLocaleString([], {
-        year: "numeric",
-        month: "short",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
+      return new Date(iso).toLocaleString([], { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
-    function getCodeTotalMs(code, nowMs = Date.now(), session = state.currentSession) {
-      let sum = 0;
-      for (const r of session.runs) {
-        if (r.code === code) sum += r.durationMs;
-      }
-      const active = session.activeTimers && session.activeTimers[code];
-      if (active) {
-        sum += Math.max(0, nowMs - active.startMs);
-      }
-      return sum;
-    }
+    function populateCodeDropdown() {
+      const codeSelect = document.getElementById("codeSelect");
+      const prev = codeSelect.value;
+      const rem = getRemainingMinutes();
 
-    function stopAllActiveTimers(nowMs, nowIso) {
-      const activeEntries = Object.entries(state.currentSession.activeTimers || {});
-      for (const [runningCode, active] of activeEntries) {
-        state.currentSession.runs.unshift({
-          id: `${runningCode}-${nowMs}`,
-          code: runningCode,
-          startIso: active.startIso,
-          endIso: nowIso,
-          durationMs: Math.max(0, nowMs - active.startMs)
-        });
-      }
-      state.currentSession.activeTimers = {};
-    }
+      codeSelect.innerHTML = CODES.map((c) => {
+        const minAllowed = Math.min(...c.allowedMin);
+        const disabled = minAllowed > rem ? "disabled" : "";
+        return `<option value="${c.code}" ${disabled}>${c.code} — ${c.domain} (${c.allowedMin.join("/")}m)</option>`;
+      }).join("");
 
-    function toggleTimer(code) {
-      unlockAudio();
-      stopAlert(code);
-      const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
-      const isThisCodeRunning = Boolean(state.currentSession.activeTimers[code]);
-
-      stopAllActiveTimers(nowMs, nowIso);
-
-      if (!isThisCodeRunning) {
-        state.currentSession.activeTimers[code] = {
-          startMs: nowMs,
-          startIso: nowIso
-        };
-      }
-
-      saveState();
-      renderAll(false);
-    }
-
-    function resetCodeInCurrentSession(code) {
-      stopAlert(code);
-      delete state.currentSession.activeTimers[code];
-      delete state.currentSession.lastAlertedCompletions[code];
-      state.currentSession.runs = state.currentSession.runs.filter((r) => r.code !== code);
-      saveState();
-      renderAll(false);
-    }
-
-    function setToneThreshold(code, minutes) {
-      if (!state.currentSession.toneThresholdMin) {
-        state.currentSession.toneThresholdMin = {};
-      }
-      state.currentSession.toneThresholdMin[code] = Number(minutes);
-
-      const item = CODES.find((c) => c.code === code);
-      if (item) {
-        const totalMs = getCodeTotalMs(code);
-        const currentMilestones = computeToneMilestones(item, totalMs);
-        const prevAlerted = state.currentSession.lastAlertedCompletions?.[code] || 0;
-        if (currentMilestones < prevAlerted) {
-          state.currentSession.lastAlertedCompletions[code] = currentMilestones;
-        }
-      }
-
-      saveState();
-      updateLiveCards(Date.now(), false);
-    }
-
-    function buildCodesGrid() {
-      const container = document.getElementById("codesContainer");
-      container.innerHTML = "";
-
-      const domains = [...new Set(CODES.map((c) => c.domain))];
-      for (const domain of domains) {
-        const section = document.createElement("div");
-        section.className = "domain-block";
-
-        const heading = document.createElement("div");
-        heading.className = "domain-title";
-        heading.textContent = domain;
-        section.appendChild(heading);
-
-        const grid = document.createElement("div");
-        grid.className = "pair-grid";
-
-        for (const item of CODES.filter((c) => c.domain === domain)) {
-          const card = document.createElement("div");
-          card.className = "code-card";
-          card.id = `card-${item.code}`;
-
-          const toneControlHtml = item.mode === "8m15m"
-            ? `
-              <div class="tone-row">
-                <label for="tone-${item.code}">Tone option:</label>
-                <select id="tone-${item.code}">
-                  <option value="8">8 minutes</option>
-                  <option value="15">15 minutes</option>
-                  <option value="23">23 minutes</option>
-                </select>
-              </div>
-            `
-            : "";
-
-          card.innerHTML = `
-            <div class="card-top">
-              <div>
-                <div class="code-num">${item.code}</div>
-                <div class="code-name">${item.label}</div>
-              </div>
-              <span class="rule-pill">${item.badge}</span>
-            </div>
-            ${toneControlHtml}
-            <div class="timer-row">
-              <div class="elapsed" id="elapsed-${item.code}">00:00:00</div>
-              <div class="completions-box">
-                <div class="completions-val" id="comp-${item.code}">0</div>
-                <div class="completions-lbl">completed</div>
-              </div>
-            </div>
-            <div class="hint" id="hint-${item.code}"></div>
-            <div class="card-actions">
-              <button class="toggle-btn" id="btn-${item.code}">Start ${item.code}</button>
-              <button class="btn-warn" id="alert-stop-${item.code}" style="display:none;">Stop Alert</button>
-              <button class="btn-ghost" id="reset-${item.code}" title="Clear this code's time in current session">Reset</button>
-            </div>
-          `;
-
-          if (item.mode === "8m15m") {
-            const selectEl = card.querySelector(`#tone-${item.code}`);
-            selectEl.value = String(getToneThresholdMin(item.code));
-            selectEl.addEventListener("change", (e) => setToneThreshold(item.code, e.target.value));
-          }
-
-          card.querySelector(`#btn-${item.code}`).addEventListener("click", () => toggleTimer(item.code));
-          card.querySelector(`#alert-stop-${item.code}`).addEventListener("click", () => stopAlert(item.code));
-          card.querySelector(`#reset-${item.code}`).addEventListener("click", () => resetCodeInCurrentSession(item.code));
-          grid.appendChild(card);
-        }
-
-        section.appendChild(grid);
-        container.appendChild(section);
-      }
-    }
-
-    function updateLiveCards(nowMs = Date.now(), allowAlerts = true) {
-      let stateChanged = false;
-
-      for (const item of CODES) {
-        const active = state.currentSession.activeTimers[item.code];
-        const isRunning = Boolean(active);
-        const totalMs = getCodeTotalMs(item.code, nowMs);
-        const completions = computeCompletions(item.mode, totalMs);
-        const toneMilestones = computeToneMilestones(item, totalMs);
-
-        if (!state.currentSession.lastAlertedCompletions) {
-          state.currentSession.lastAlertedCompletions = {};
-        }
-        const prevAlerted = state.currentSession.lastAlertedCompletions[item.code] || 0;
-        if (allowAlerts && isRunning && toneMilestones > prevAlerted) {
-          state.currentSession.lastAlertedCompletions[item.code] = toneMilestones;
-          stateChanged = true;
-          const thresholdMin = getToneThresholdMin(item.code);
-          const detailText = item.mode === "8m15m"
-            ? `reached ${thresholdMin}-min tone option (${completions} unit${completions === 1 ? "" : "s"} completed)`
-            : `reached ${completions} completed ${completions === 1 ? "unit" : "units"}`;
-          triggerCompletionAlert(item, detailText, toneMilestones);
-        } else if (!allowAlerts && toneMilestones > prevAlerted) {
-          state.currentSession.lastAlertedCompletions[item.code] = toneMilestones;
-          stateChanged = true;
-        }
-
-        const card = document.getElementById(`card-${item.code}`);
-        const elapsedEl = document.getElementById(`elapsed-${item.code}`);
-        const compEl = document.getElementById(`comp-${item.code}`);
-        const hintEl = document.getElementById(`hint-${item.code}`);
-        const btnEl = document.getElementById(`btn-${item.code}`);
-        const selectEl = document.getElementById(`tone-${item.code}`);
-
-        if (selectEl) {
-          const desiredVal = String(getToneThresholdMin(item.code));
-          if (selectEl.value !== desiredVal) selectEl.value = desiredVal;
-        }
-
-        if (card) card.classList.toggle("running", isRunning);
-        if (elapsedEl) elapsedEl.textContent = formatDuration(totalMs);
-        if (compEl) compEl.textContent = String(completions);
-
-        if (hintEl) {
-          if (item.mode === "30s") {
-            const remMs = THIRTY_SEC_MS - (totalMs % THIRTY_SEC_MS);
-            hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30s completion in ${formatDuration(remMs)}`;
-          } else if (item.mode === "30m") {
-            const remMs = THIRTY_MIN_MS - (totalMs % THIRTY_MIN_MS);
-            hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30m completion in ${formatDuration(remMs)}`;
-          } else {
-            const thresholdMin = getToneThresholdMin(item.code);
-            const thresholdMs = thresholdMin * 60 * 1000;
-            if (totalMs < thresholdMs) {
-              const needMs = thresholdMs - totalMs;
-              hintEl.textContent = `${isRunning ? "Running • " : ""}Tone at ${thresholdMin}:00 in ${formatDuration(needMs)}`;
-            } else {
-              const nextToneAtMs = thresholdMs + toneMilestones * FIFTEEN_MIN_MS;
-              const remMs = Math.max(0, nextToneAtMs - totalMs);
-              hintEl.textContent = `${isRunning ? "Running • " : ""}Tone set: ${thresholdMin}m • Next tone at ${formatDuration(nextToneAtMs)} (${formatDuration(remMs)} left)`;
-            }
-          }
-        }
-
-        if (btnEl) {
-          btnEl.textContent = isRunning ? `Stop ${item.code}` : `Start ${item.code}`;
-          btnEl.classList.toggle("stop", isRunning);
-        }
-      }
-
-      if (stateChanged) saveState();
-    }
-
-    function renderCurrentSummaryAndRuns() {
-      const strip = document.getElementById("currentSummaryStrip");
-      const tbody = document.getElementById("currentRunsBody");
-      const countEl = document.getElementById("currentRunCount");
-
-      const activeCodes = CODES.filter((c) => {
-        const tot = getCodeTotalMs(c.code);
-        return tot > 0 || computeCompletions(c.mode, tot) > 0;
-      });
-
-      if (activeCodes.length === 0) {
-        strip.innerHTML = `<span class="sub">No code time recorded yet in this session.</span>`;
+      const stillValid = [...codeSelect.options].some((o) => o.value === prev && !o.disabled);
+      if (stillValid) {
+        codeSelect.value = prev;
       } else {
-        strip.innerHTML = activeCodes
-          .map((c) => {
-            const tot = getCodeTotalMs(c.code);
-            const comp = computeCompletions(c.mode, tot);
-            return `<div class="summary-chip"><strong>${c.code}</strong> (${c.domain}): ${formatDuration(tot)} • <strong>${comp}</strong> completed</div>`;
-          })
-          .join("");
+        const firstEnabled = [...codeSelect.options].find((o) => !o.disabled);
+        if (firstEnabled) codeSelect.value = firstEnabled.value;
       }
+      populateDurationDropdown();
+    }
 
-      const runs = state.currentSession.runs;
-      countEl.textContent = `${runs.length} completed ${runs.length === 1 ? "interval" : "intervals"}`;
+    function populateDurationDropdown() {
+      const codeSelect = document.getElementById("codeSelect");
+      const durSelect = document.getElementById("durationSelect");
+      const rem = getRemainingMinutes();
+      const meta = CODES.find((c) => c.code === codeSelect.value);
 
-      if (runs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty">Stop a running timer to log a completed start/end interval here.</td></tr>`;
+      if (!meta || rem <= 0) {
+        durSelect.innerHTML = `<option value="">0 min left</option>`;
+        document.getElementById("addCodeBtn").disabled = true;
         return;
       }
 
-      const codeMap = Object.fromEntries(CODES.map((c) => [c.code, c]));
-      tbody.innerHTML = runs
-        .map((r) => {
-          const meta = codeMap[r.code] || { domain: "", mode: "30m" };
-          const totalForCode = getCodeTotalMs(r.code);
-          const compForCode = computeCompletions(meta.mode, totalForCode);
-          return `
-            <tr>
-              <td class="mono"><strong>${r.code}</strong></td>
-              <td>${meta.domain}</td>
-              <td class="mono">${formatTimeShort(r.startIso)}</td>
-              <td class="mono">${formatTimeShort(r.endIso)}</td>
-              <td class="mono">${formatDuration(r.durationMs)}</td>
-              <td class="mono">${formatDuration(totalForCode)}</td>
-              <td class="mono"><strong>${compForCode}</strong></td>
-            </tr>
-          `;
-        })
-        .join("");
+      durSelect.innerHTML = meta.allowedMin.map((m) => {
+        const disabled = m > rem ? "disabled" : "";
+        return `<option value="${m}" ${disabled}>${m} minutes</option>`;
+      }).join("");
+
+      const firstEnabled = [...durSelect.options].find((o) => !o.disabled);
+      document.getElementById("addCodeBtn").disabled = !firstEnabled;
     }
 
-    function logCurrentSessionToHistory() {
+    function addAndStartCode() {
+      unlockAudio();
+      const codeVal = document.getElementById("codeSelect").value;
+      const targetMin = Number(document.getElementById("durationSelect").value);
+      const meta = CODES.find((c) => c.code === codeVal);
+      if (!meta || !targetMin || targetMin > getRemainingMinutes()) return;
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      // Pause any currently running block
+      for (const b of state.currentSession.blocks) {
+        if (b.status === "running") {
+          b.elapsedMs = getBlockElapsedMs(b, nowMs);
+          b.startedAtMs = null;
+          b.status = "paused";
+        }
+      }
+
+      state.currentSession.blocks.push({
+        id: "blk-" + nowMs,
+        code: meta.code,
+        domain: meta.domain,
+        targetMin,
+        status: "running",
+        elapsedMs: 0,
+        startedAtMs: nowMs,
+        startIso: nowIso,
+        endIso: null,
+        alerted: false
+      });
+
+      saveState();
+      renderAll();
+    }
+
+    function toggleBlockRun(id) {
+      unlockAudio();
+      const nowMs = Date.now();
+      const target = state.currentSession.blocks.find((b) => b.id === id);
+      if (!target || target.status === "done") return;
+
+      if (target.status === "running") {
+        target.elapsedMs = getBlockElapsedMs(target, nowMs);
+        target.startedAtMs = null;
+        target.status = "paused";
+      } else {
+        for (const b of state.currentSession.blocks) {
+          if (b.status === "running") {
+            b.elapsedMs = getBlockElapsedMs(b, nowMs);
+            b.startedAtMs = null;
+            b.status = "paused";
+          }
+        }
+        target.status = "running";
+        target.startedAtMs = nowMs;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function completeBlock(id) {
+      stopAlert(id);
+      const nowMs = Date.now();
+      const target = state.currentSession.blocks.find((b) => b.id === id);
+      if (!target || target.status === "done") return;
+
+      target.elapsedMs = getBlockElapsedMs(target, nowMs);
+      target.startedAtMs = null;
+      target.endIso = new Date(nowMs).toISOString();
+      target.status = "done";
+
+      saveState();
+      renderAll();
+    }
+
+    function removeBlock(id) {
+      stopAlert(id);
+      state.currentSession.blocks = state.currentSession.blocks.filter((b) => b.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderStats(nowMs = Date.now()) {
+      const alloc = getAllocatedMinutes();
+      const rem = getRemainingMinutes();
+      const pct = Math.min(100, (alloc / SESSION_CAP_MIN) * 100);
+
+      document.getElementById("sessionStatusBadge").textContent = `${alloc} / ${SESSION_CAP_MIN} min allocated`;
+      document.getElementById("allocatedMinVal").textContent = `${alloc} min`;
+      document.getElementById("remainingMinVal").textContent = `${rem} min`;
+      document.getElementById("sessionProgressFill").style.width = `${pct}%`;
+
+      const active = state.currentSession.blocks.find((b) => b.status === "running");
+      document.getElementById("activeTimerDisplay").textContent = active ? formatMMSS(getBlockElapsedMs(active, nowMs)) : "00:00";
+
+      const hasActiveRunning = Boolean(active);
+      const addBar = document.getElementById("addCodeBar");
+      addBar.style.opacity = rem === 0 ? "0.55" : "1";
+      document.getElementById("addCodeBtn").textContent = hasActiveRunning ? "+ Pause & Start Next" : "+ Add & Start Code";
+    }
+
+    function renderQueue(nowMs = Date.now()) {
+      const list = document.getElementById("queueList");
+      const blocks = state.currentSession.blocks;
+
+      if (blocks.length === 0) {
+        list.innerHTML = `<div class="empty">Select your first code and duration above to start your 53-minute session.</div>`;
+        return;
+      }
+
+      list.innerHTML = blocks.map((b, i) => {
+        const elapsedMs = getBlockElapsedMs(b, nowMs);
+        const targetMs = b.targetMin * 60 * 1000;
+        const isAlerting = activeAlerts.has(b.id);
+        const cls = b.status === "done" ? "done" : isAlerting ? "alerting" : b.status === "running" ? "active" : "";
+
+        const statusBadge = b.status === "done"
+          ? `<span class="badge badge-ok">Completed</span>`
+          : isAlerting
+            ? `<span class="badge badge-warn">Time Reached!</span>`
+            : b.status === "running"
+              ? `<span class="badge badge-ok">Running</span>`
+              : `<span class="badge">Paused</span>`;
+
+        const controls = b.status === "done"
+          ? `<button class="btn-ghost" onclick="removeBlock('${b.id}')">Remove</button>`
+          : `
+            <button class="btn-ghost" onclick="triggerIosTimer(${b.targetMin})" title="Send ${b.targetMin}m to iOS Clock Timer">OS Timer</button>
+            ${isAlerting ? `<button class="btn-warn" onclick="stopAlert('${b.id}')">Stop Alert</button>` : ""}
+            <button class="btn-primary" onclick="toggleBlockRun('${b.id}')">${b.status === "running" ? "Pause" : "Resume"}</button>
+            <button class="btn-success" onclick="completeBlock('${b.id}')">Complete</button>
+            <button class="btn-ghost" onclick="removeBlock('${b.id}')">✕</button>
+          `;
+
+        return `
+          <div class="queue-item ${cls}">
+            <div>
+              <div style="font-weight:700;">#${i + 1} • <span class="mono">${b.code}</span> — ${escapeHtml(b.domain)} ${statusBadge}</div>
+              <div class="sub mono">Elapsed: ${formatMMSS(elapsedMs)} / ${b.targetMin}:00 ${elapsedMs >= targetMs && b.status !== "done" ? "• Over target" : ""}</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">${controls}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderLog(nowMs = Date.now()) {
+      const strip = document.getElementById("currentSummaryStrip");
+      const tbody = document.getElementById("currentRunsBody");
+      const blocks = state.currentSession.blocks;
+
+      document.getElementById("currentRunCount").textContent = `${blocks.filter((b) => b.status === "done").length} completed • ${blocks.length} total`;
+
+      if (blocks.length === 0) {
+        strip.innerHTML = `<span class="sub">No codes added yet.</span>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">Add and complete codes to build your session log.</td></tr>`;
+        return;
+      }
+
+      const byCode = {};
+      for (const b of blocks) {
+        if (!byCode[b.code]) byCode[b.code] = { code: b.code, domain: b.domain, min: 0, count: 0 };
+        byCode[b.code].min += b.targetMin;
+        byCode[b.code].count += 1;
+      }
+
+      strip.innerHTML = Object.values(byCode).map((c) =>
+        `<div class="summary-chip"><strong>${c.code}</strong> (${escapeHtml(c.domain)}): ${c.min}m (${c.count}×)</div>`
+      ).join("");
+
+      tbody.innerHTML = blocks.map((b) => `
+        <tr>
+          <td class="mono"><strong>${b.code}</strong></td>
+          <td>${escapeHtml(b.domain)}</td>
+          <td class="mono">${b.targetMin}m</td>
+          <td class="mono">${formatTimeShort(b.startIso)}</td>
+          <td class="mono">${formatTimeShort(b.endIso)}</td>
+          <td class="mono">${formatMMSS(getBlockElapsedMs(b, nowMs))}</td>
+          <td>${b.status === "done" ? "Completed" : b.status === "running" ? "Running" : "Paused"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function logSessionToHistory() {
       stopAllAlerts();
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
-      stopAllActiveTimers(nowMs, nowIso);
-
-      const codeTotals = {};
-      for (const c of CODES) {
-        const totalMs = state.currentSession.runs
-          .filter((r) => r.code === c.code)
-          .reduce((acc, r) => acc + r.durationMs, 0);
-        const completions = computeCompletions(c.mode, totalMs);
-        if (totalMs > 0 || completions > 0) {
-          codeTotals[c.code] = {
-            code: c.code,
-            domain: c.domain,
-            label: c.label,
-            totalMs,
-            completions
-          };
+      for (const b of state.currentSession.blocks) {
+        if (b.status !== "done") {
+          b.elapsedMs = getBlockElapsedMs(b, nowMs);
+          b.startedAtMs = null;
+          b.endIso = nowIso;
+          b.status = "done";
         }
       }
 
       const labelVal = document.getElementById("sessionLabelInput").value.trim();
-
       state.history.unshift({
         id: state.currentSession.id,
-        label: labelVal || `Session ${formatDateTime(state.currentSession.startedAt)}`,
+        label: labelVal || `53m Session ${formatDateTime(state.currentSession.startedAt)}`,
         startedAt: state.currentSession.startedAt,
         loggedAt: nowIso,
-        codeTotals,
-        runs: [...state.currentSession.runs].reverse()
+        totalAllocatedMin: getAllocatedMinutes(),
+        blocks: [...state.currentSession.blocks]
       });
 
       saveState();
-      renderHistory();
-      renderCurrentSummaryAndRuns();
-      updateLiveCards(nowMs, false);
+      renderAll();
     }
 
     function clearCurrentSession() {
       stopAllAlerts();
       document.getElementById("sessionLabelInput").value = "";
-      state.currentSession = {
-        id: "sess-" + Date.now(),
-        startedAt: new Date().toISOString(),
-        label: "",
-        activeTimers: {},
-        runs: [],
-        lastAlertedCompletions: {},
-        toneThresholdMin: {}
-      };
+      state.currentSession = defaultState().currentSession;
       saveState();
-      renderAll(false);
+      renderAll();
     }
 
     function renderHistory() {
       const container = document.getElementById("historyList");
       if (state.history.length === 0) {
-        container.innerHTML = `<div class="empty">No logged sessions yet. Click "Log Session to History" to archive a session for later review.</div>`;
+        container.innerHTML = `<div class="empty">No logged sessions yet.</div>`;
         return;
       }
 
-      container.innerHTML = state.history
-        .map((h, idx) => {
-          const codeTags = Object.values(h.codeTotals || {});
-          const tagsHtml = codeTags.length
-            ? codeTags
-                .map(
-                  (ct) =>
-                    `<span class="code-tag"><strong class="mono">${ct.code}</strong> (${ct.domain}): <span class="mono">${formatDuration(ct.totalMs)}</span> • <strong>${ct.completions}</strong> completed</span>`
-                )
-                .join("")
-            : `<span class="sub">No timed codes recorded</span>`;
+      container.innerHTML = state.history.map((h, idx) => {
+        const tags = (h.blocks || []).map((b) =>
+          `<span class="code-tag"><strong class="mono">${b.code}</strong>: ${b.targetMin}m (actual ${formatMMSS(b.elapsedMs)})</span>`
+        ).join("");
+        const rows = (h.blocks || []).map((b) => `
+          <tr>
+            <td class="mono">${b.code}</td>
+            <td>${escapeHtml(b.domain)}</td>
+            <td class="mono">${b.targetMin}m</td>
+            <td class="mono">${formatTimeShort(b.startIso)}</td>
+            <td class="mono">${formatTimeShort(b.endIso)}</td>
+            <td class="mono">${formatMMSS(b.elapsedMs)}</td>
+          </tr>
+        `).join("");
 
-          const intervalsRows = (h.runs || [])
-            .map(
-              (r) => `
-              <tr>
-                <td class="mono">${r.code}</td>
-                <td class="mono">${formatTimeShort(r.startIso)}</td>
-                <td class="mono">${formatTimeShort(r.endIso)}</td>
-                <td class="mono">${formatDuration(r.durationMs)}</td>
-              </tr>
-            `
-            )
-            .join("");
-
-          return `
-            <div class="history-item">
-              <div class="history-top">
-                <div>
-                  <span class="history-title">${escapeHtml(h.label)}</span>
-                  <span class="sub"> • Logged ${formatDateTime(h.loggedAt)}</span>
-                </div>
-                <button class="btn-ghost" onclick="deleteHistoryEntry(${idx})">Delete</button>
+        return `
+          <div class="history-item">
+            <div class="history-top">
+              <div>
+                <span class="history-title">${escapeHtml(h.label)}</span>
+                <span class="sub"> • ${h.totalAllocatedMin || 0}/53 min • Logged ${formatDateTime(h.loggedAt)}</span>
               </div>
-              <div class="history-codes">${tagsHtml}</div>
-              <details>
-                <summary>View Start / End Intervals (${(h.runs || []).length})</summary>
-                <div style="overflow-x:auto;margin-top:8px;">
-                  <table>
-                    <thead>
-                      <tr><th>Code</th><th>Start</th><th>End</th><th>Duration</th></tr>
-                    </thead>
-                    <tbody>${intervalsRows || `<tr><td colspan="4" class="empty">No intervals</td></tr>`}</tbody>
-                  </table>
-                </div>
-              </details>
+              <button class="btn-ghost" onclick="deleteHistoryEntry(${idx})">Delete</button>
             </div>
-          `;
-        })
-        .join("");
+            <div class="history-codes">${tags || `<span class="sub">No codes</span>`}</div>
+            <details>
+              <summary>View Intervals (${(h.blocks || []).length})</summary>
+              <div style="overflow-x:auto;margin-top:8px;">
+                <table>
+                  <thead><tr><th>Code</th><th>Domain</th><th>Target</th><th>Start</th><th>End</th><th>Actual</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        `;
+      }).join("");
     }
 
     function deleteHistoryEntry(idx) {
@@ -1172,74 +969,41 @@
     }
 
     function exportHistoryCsv() {
-      const rows = [
-        ["Session Label", "Logged At", "Code", "Domain", "Total Duration", "Completions", "Interval Start", "Interval End", "Interval Duration"]
-      ];
+      const rows = [["Session Label", "Logged At", "Code", "Domain", "Target Min", "Start", "End", "Actual Duration"]];
       for (const h of state.history) {
-        const totals = h.codeTotals || {};
-        if (h.runs && h.runs.length > 0) {
-          for (const r of h.runs) {
-            const ct = totals[r.code] || { domain: "", totalMs: 0, completions: 0 };
-            rows.push([
-              h.label,
-              h.loggedAt,
-              r.code,
-              ct.domain,
-              formatDuration(ct.totalMs),
-              ct.completions,
-              r.startIso,
-              r.endIso,
-              formatDuration(r.durationMs)
-            ]);
-          }
-        } else {
-          for (const ct of Object.values(totals)) {
-            rows.push([
-              h.label,
-              h.loggedAt,
-              ct.code,
-              ct.domain,
-              formatDuration(ct.totalMs),
-              ct.completions,
-              "",
-              "",
-              ""
-            ]);
-          }
+        for (const b of (h.blocks || [])) {
+          rows.push([h.label, h.loggedAt, b.code, b.domain, b.targetMin, b.startIso || "", b.endIso || "", formatMMSS(b.elapsedMs)]);
         }
       }
-
-      const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+      const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `session-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `session-history-53m-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+      return String(str).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
     }
 
-    function renderAll(allowAlerts = false) {
-      updateLiveCards(Date.now(), allowAlerts);
-      renderCurrentSummaryAndRuns();
+    function renderAll() {
+      populateCodeDropdown();
+      renderStats();
+      renderQueue();
+      renderLog();
       renderHistory();
     }
 
+    document.getElementById("codeSelect").addEventListener("change", populateDurationDropdown);
+    document.getElementById("addCodeBtn").addEventListener("click", addAndStartCode);
     document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
       state.currentSession.label = e.target.value;
       saveState();
     });
-
-    // document.getElementById("enableAlertsBtn").addEventListener("click", handleEnableAlertsClick);
-    document.getElementById("saveSessionBtn").addEventListener("click", logCurrentSessionToHistory);
+    document.getElementById("saveSessionBtn").addEventListener("click", logSessionToHistory);
     document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
     document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
     document.getElementById("wipeHistoryBtn").addEventListener("click", () => {
@@ -1250,16 +1014,27 @@
       }
     });
 
-    buildCodesGrid();
-    updateAlertsButtonLabel();
     document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
-    renderAll(false);
+    renderAll();
 
     setInterval(() => {
       const nowMs = Date.now();
-      updateLiveCards(nowMs, true);
-      if (Object.keys(state.currentSession.activeTimers).length > 0) {
-        renderCurrentSummaryAndRuns();
+      let dirty = false;
+      for (const b of state.currentSession.blocks) {
+        if (b.status === "running") {
+          const elapsed = getBlockElapsedMs(b, nowMs);
+          if (!b.alerted && elapsed >= b.targetMin * 60 * 1000) {
+            b.alerted = true;
+            dirty = true;
+            triggerAlert(b);
+          }
+        }
+      }
+      if (dirty) saveState();
+      renderStats(nowMs);
+      if (state.currentSession.blocks.some((b) => b.status === "running")) {
+        renderQueue(nowMs);
+        renderLog(nowMs);
       }
     }, 250);
   </script>
