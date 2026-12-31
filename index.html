@@ -94,6 +94,7 @@
     .btn-primary { background: #0284c7; }
     .btn-success { background: #16a34a; }
     .btn-danger { background: var(--danger); }
+    .btn-warn { background: #d97706; color: #0b1120; }
     .btn-ghost {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -139,14 +140,15 @@
       box-shadow: 0 0 0 1px var(--ok);
     }
 
-    .code-card.flash {
-      animation: pulseAlert 1.2s ease-out 2;
+    .code-card.alerting {
+      border-color: var(--warn);
+      animation: pulseAlert 1.2s ease-in-out infinite;
     }
 
     @keyframes pulseAlert {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.9); border-color: var(--accent); }
-      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); border-color: var(--ok); }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85); }
+      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
     }
 
     .card-top {
@@ -372,8 +374,8 @@
 
     .toast {
       background: #0f172a;
-      border: 1px solid var(--accent);
-      border-left: 5px solid var(--ok);
+      border: 1px solid var(--warn);
+      border-left: 5px solid var(--warn);
       color: var(--text);
       padding: 12px 14px;
       border-radius: 10px;
@@ -488,9 +490,11 @@
     const EIGHT_MIN_MS = 8 * 60 * 1000;
     const FIFTEEN_MIN_MS = 15 * 60 * 1000;
     const TONE_OPTIONS_MIN = [8, 15, 23];
+    const ALERT_REPEAT_MS = 2400;
 
     let state = loadState();
     let audioCtx = null;
+    const activeAlerts = new Map(); // code -> { intervalId, title, body, toastEl }
 
     function unlockAudio() {
       try {
@@ -538,8 +542,36 @@
       } catch {}
     }
 
-    function showToast(title, body) {
+    function stopAlert(code) {
+      const entry = activeAlerts.get(code);
+      if (!entry) return;
+      clearInterval(entry.intervalId);
+      if (entry.toastEl && entry.toastEl.parentNode) {
+        entry.toastEl.remove();
+      }
+      activeAlerts.delete(code);
+
+      const card = document.getElementById(`card-${code}`);
+      if (card) card.classList.remove("alerting");
+      const alertBtn = document.getElementById(`alert-stop-${code}`);
+      if (alertBtn) alertBtn.style.display = "none";
+    }
+
+    function stopAllAlerts() {
+      for (const code of [...activeAlerts.keys()]) {
+        stopAlert(code);
+      }
+    }
+
+    function showPersistentToast(code, title, body) {
       const container = document.getElementById("toastContainer");
+      const existing = activeAlerts.get(code);
+      if (existing && existing.toastEl && existing.toastEl.parentNode) {
+        existing.toastEl.querySelector(".toast-title").textContent = title;
+        existing.toastEl.querySelector(".toast-body").textContent = body;
+        return existing.toastEl;
+      }
+
       const toast = document.createElement("div");
       toast.className = "toast";
       toast.innerHTML = `
@@ -547,36 +579,44 @@
           <div class="toast-title">${escapeHtml(title)}</div>
           <div class="toast-body">${escapeHtml(body)}</div>
         </div>
-        <button class="btn-ghost" style="padding:4px 9px;font-size:0.78rem;">OK</button>
+        <button class="btn-warn" style="padding:6px 11px;font-size:0.78rem;white-space:nowrap;">Stop Alert</button>
       `;
-      toast.querySelector("button").addEventListener("click", () => toast.remove());
+      toast.querySelector("button").addEventListener("click", () => stopAlert(code));
       container.appendChild(toast);
-      setTimeout(() => {
-        if (toast.parentNode) toast.remove();
-      }, 9000);
+      return toast;
     }
 
     function triggerCompletionAlert(item, detailText, badgeCount) {
       const title = `Code ${item.code} Tone (${badgeCount})`;
       const body = `${item.label} — ${detailText}`;
 
-      playCompletionTone();
-      showToast(title, body);
-
-      if (navigator.vibrate) {
-        try { navigator.vibrate([200, 100, 200]); } catch {}
-      }
-
       const card = document.getElementById(`card-${item.code}`);
-      if (card) {
-        card.classList.remove("flash");
-        void card.offsetWidth;
-        card.classList.add("flash");
+      if (card) card.classList.add("alerting");
+      const alertBtn = document.getElementById(`alert-stop-${item.code}`);
+      if (alertBtn) alertBtn.style.display = "inline-block";
+
+      const toastEl = showPersistentToast(item.code, title, body);
+
+      if (activeAlerts.has(item.code)) {
+        const prev = activeAlerts.get(item.code);
+        prev.title = title;
+        prev.body = body;
+        prev.toastEl = toastEl;
+      } else {
+        const fire = () => {
+          playCompletionTone();
+          if (navigator.vibrate) {
+            try { navigator.vibrate([250, 120, 250]); } catch {}
+          }
+        };
+        fire();
+        const intervalId = setInterval(fire, ALERT_REPEAT_MS);
+        activeAlerts.set(item.code, { intervalId, title, body, toastEl });
       }
 
       if ("Notification" in window && Notification.permission === "granted") {
         try {
-          new Notification(title, { body });
+          new Notification(title, { body, requireInteraction: true });
         } catch {}
       }
     }
@@ -612,7 +652,27 @@
       }
 
       updateAlertsButtonLabel();
-      showToast("Alerts Ready", "Completion tone tested. You'll hear 3 beeps at each milestone.");
+      showToastOnce("Alerts Ready", "Completion tone tested. Alerts will repeat until you tap Stop Alert.");
+    }
+
+    function showToastOnce(title, body) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.style.borderColor = "var(--accent)";
+      toast.style.borderLeftColor = "var(--ok)";
+      toast.innerHTML = `
+        <div>
+          <div class="toast-title">${escapeHtml(title)}</div>
+          <div class="toast-body">${escapeHtml(body)}</div>
+        </div>
+        <button class="btn-ghost" style="padding:4px 9px;font-size:0.78rem;">OK</button>
+      `;
+      toast.querySelector("button").addEventListener("click", () => toast.remove());
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 6000);
     }
 
     function defaultState() {
@@ -742,6 +802,7 @@
 
     function toggleTimer(code) {
       unlockAudio();
+      stopAlert(code);
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
       const isThisCodeRunning = Boolean(state.currentSession.activeTimers[code]);
@@ -760,6 +821,7 @@
     }
 
     function resetCodeInCurrentSession(code) {
+      stopAlert(code);
       delete state.currentSession.activeTimers[code];
       delete state.currentSession.lastAlertedCompletions[code];
       state.currentSession.runs = state.currentSession.runs.filter((r) => r.code !== code);
@@ -841,6 +903,7 @@
             <div class="hint" id="hint-${item.code}"></div>
             <div class="card-actions">
               <button class="toggle-btn" id="btn-${item.code}">Start ${item.code}</button>
+              <button class="btn-warn" id="alert-stop-${item.code}" style="display:none;">Stop Alert</button>
               <button class="btn-ghost" id="reset-${item.code}" title="Clear this code's time in current session">Reset</button>
             </div>
           `;
@@ -852,6 +915,7 @@
           }
 
           card.querySelector(`#btn-${item.code}`).addEventListener("click", () => toggleTimer(item.code));
+          card.querySelector(`#alert-stop-${item.code}`).addEventListener("click", () => stopAlert(item.code));
           card.querySelector(`#reset-${item.code}`).addEventListener("click", () => resetCodeInCurrentSession(item.code));
           grid.appendChild(card);
         }
@@ -986,6 +1050,7 @@
     }
 
     function logCurrentSessionToHistory() {
+      stopAllAlerts();
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
@@ -1026,6 +1091,7 @@
     }
 
     function clearCurrentSession() {
+      stopAllAlerts();
       document.getElementById("sessionLabelInput").value = "";
       state.currentSession = {
         id: "sess-" + Date.now(),
