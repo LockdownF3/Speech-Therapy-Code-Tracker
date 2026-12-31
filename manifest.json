@@ -1,0 +1,9 @@
+{
+  "name": "Clinical Code 53-Min Session Timer",
+  "short_name": "Code Timer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120"
+}
