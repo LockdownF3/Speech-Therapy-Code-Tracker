@@ -457,9 +457,9 @@
       // Temporary test code (remove before production clinical use)
       // { code: "TEST-30S", domain: "Testing", label: "Alert & Tone Test (30-sec)", mode: "30s", badge: "30-sec test" },
 
-      // Fluency
-      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      // Combined Speech and Language
+      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
 
       // Speech Sound Production
       { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", mode: "30m", badge: "30-min code" },
@@ -469,9 +469,9 @@
       { code: "92658", domain: "Language", label: "Language (30-min)", mode: "30m", badge: "30-min code" },
       { code: "92659", domain: "Language", label: "Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
 
-      // Combined Speech and Language
-      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", mode: "30m", badge: "30-min code" },
-      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+      // Fluency
+      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
 
       // Voice / Upper Airway / Resonance
       { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", mode: "30m", badge: "30-min code" },
@@ -624,7 +624,7 @@
           activeTimers: {},
           runs: [],
           lastAlertedCompletions: {},
-          toneThresholdMin: {} // code -> 8 | 15 | 23 for 8m15m codes
+          toneThresholdMin: {}
         },
         history: []
       };
