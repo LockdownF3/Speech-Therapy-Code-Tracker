@@ -494,15 +494,15 @@
 
     // Adjust code names/labels as needed; each code has a 30-min or 15-min allotment.
     const CODE_CATALOG = [
-      { code: "97530", label: "Therapeutic Activities", allotmentMin: 30 },
-      { code: "97110", label: "Therapeutic Exercise", allotmentMin: 30 },
-      { code: "97112", label: "Neuromuscular Re-Ed", allotmentMin: 30 },
-      { code: "92507", label: "Speech/Language Treatment", allotmentMin: 30 },
-      { code: "97535", label: "Self-Care / Home Mgmt", allotmentMin: 15 },
-      { code: "97140", label: "Manual Therapy", allotmentMin: 15 },
-      { code: "96110", label: "Developmental Screening", allotmentMin: 15 },
-      { code: "90832", label: "Brief Session Add-On", allotmentMin: 15 }
-    ];
+  { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
+  { code: "92658", domain: "Language", label: "Language (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
+  { code: "92659", domain: "Language", label: "Language (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
+  { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92654", domain: "Fluency", label: "Fluency (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
+  { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" }
+];
 
     const els = {
       pwaBadge: document.getElementById("pwaBadge"),
