@@ -1,9 +1,19 @@
 {
   "name": "Clinical Code 53-Min Session Timer",
   "short_name": "Code Timer",
+  "description": "Clinical code 53-minute session timer and logger with iOS lock-screen push alerts.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#0b1120",
-  "theme_color": "#0b1120"
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "./littlehandslogo.png",
+      "sizes": "722x199",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
