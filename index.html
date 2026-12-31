@@ -63,7 +63,7 @@
       align-items: center;
     }
 
-    input[type="text"], textarea {
+    input[type="text"], textarea, select {
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -73,7 +73,7 @@
       font-size: 0.9rem;
     }
 
-    input[type="text"]:focus, textarea:focus {
+    input[type="text"]:focus, textarea:focus, select:focus {
       outline: 2px solid var(--accent);
       outline-offset: 1px;
     }
@@ -175,6 +175,21 @@
       border: 1px solid var(--border);
       color: #cbd5e1;
       white-space: nowrap;
+    }
+
+    .tone-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .tone-row select {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      border-radius: 6px;
     }
 
     .timer-row {
@@ -393,7 +408,7 @@
       </div>
       <div class="session-meta">
         <input type="text" id="sessionLabelInput" placeholder="Current session label / client ID..." />
-        <button class="btn-primary" id="enableAlertsBtn">Enable Alerts &amp; Test Tone</button>
+        <!-- <button class="btn-primary" id="enableAlertsBtn">Enable Alerts &amp; Test Tone</button> -->
         <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
         <button class="btn-danger" id="clearCurrentBtn">Clear Current Session</button>
       </div>
@@ -440,7 +455,7 @@
   <script>
     const CODES = [
       // Temporary test code (remove before production clinical use)
-      { code: "TEST-30S", domain: "Testing", label: "Alert & Tone Test (30-sec)", mode: "30s", badge: "30-sec test" },
+      // { code: "TEST-30S", domain: "Testing", label: "Alert & Tone Test (30-sec)", mode: "30s", badge: "30-sec test" },
 
       // Fluency
       { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
@@ -472,6 +487,7 @@
     const THIRTY_MIN_MS = 30 * 60 * 1000;
     const EIGHT_MIN_MS = 8 * 60 * 1000;
     const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+    const TONE_OPTIONS_MIN = [8, 15, 23];
 
     let state = loadState();
     let audioCtx = null;
@@ -493,14 +509,18 @@
       }
     }
 
-    function playCompletionTone() {
+    async function playCompletionTone() {
       const ctx = unlockAudio();
       if (!ctx) return;
       try {
-        const now = ctx.currentTime;
+        if (ctx.state === "suspended") {
+          await ctx.resume();
+        }
+        const now = ctx.currentTime + 0.02;
         const notes = [
           { freq: 880, start: 0, dur: 0.18 },
-          { freq: 1174.66, start: 0.22, dur: 0.28 }
+          { freq: 880, start: 0.38, dur: 0.18 },
+          { freq: 1174.66, start: 0.76, dur: 0.24 }
         ];
         for (const n of notes) {
           const osc = ctx.createOscillator();
@@ -508,7 +528,7 @@
           osc.type = "sine";
           osc.frequency.setValueAtTime(n.freq, now + n.start);
           gain.gain.setValueAtTime(0.0001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.3, now + n.start + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -536,9 +556,9 @@
       }, 9000);
     }
 
-    function triggerCompletionAlert(item, completions) {
-      const title = `Code ${item.code} Completed (${completions})`;
-      const body = `${item.label} reached ${completions} completed ${completions === 1 ? "unit" : "units"}.`;
+    function triggerCompletionAlert(item, detailText, badgeCount) {
+      const title = `Code ${item.code} Tone (${badgeCount})`;
+      const body = `${item.label} — ${detailText}`;
 
       playCompletionTone();
       showToast(title, body);
@@ -592,7 +612,7 @@
       }
 
       updateAlertsButtonLabel();
-      showToast("Alerts Ready", "Completion tone tested. You'll hear a chime at each milestone.");
+      showToast("Alerts Ready", "Completion tone tested. You'll hear 3 beeps at each milestone.");
     }
 
     function defaultState() {
@@ -603,7 +623,8 @@
           label: "",
           activeTimers: {},
           runs: [],
-          lastAlertedCompletions: {}
+          lastAlertedCompletions: {},
+          toneThresholdMin: {} // code -> 8 | 15 | 23 for 8m15m codes
         },
         history: []
       };
@@ -616,7 +637,6 @@
         const parsed = JSON.parse(raw);
         const def = defaultState();
         const activeTimers = (parsed.currentSession && parsed.currentSession.activeTimers) || {};
-        // Enforce single active timer if prior state had multiple running
         const activeEntries = Object.entries(activeTimers);
         const normalizedActive = activeEntries.length > 0 ? { [activeEntries[0][0]]: activeEntries[0][1] } : {};
         return {
@@ -625,7 +645,8 @@
             ...(parsed.currentSession || {}),
             activeTimers: normalizedActive,
             runs: (parsed.currentSession && Array.isArray(parsed.currentSession.runs)) ? parsed.currentSession.runs : [],
-            lastAlertedCompletions: (parsed.currentSession && parsed.currentSession.lastAlertedCompletions) || {}
+            lastAlertedCompletions: (parsed.currentSession && parsed.currentSession.lastAlertedCompletions) || {},
+            toneThresholdMin: (parsed.currentSession && parsed.currentSession.toneThresholdMin) || {}
           },
           history: Array.isArray(parsed.history) ? parsed.history : []
         };
@@ -638,6 +659,11 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    function getToneThresholdMin(code) {
+      const val = Number(state.currentSession.toneThresholdMin?.[code]);
+      return TONE_OPTIONS_MIN.includes(val) ? val : 8;
+    }
+
     function computeCompletions(mode, totalMs) {
       if (mode === "30s") {
         return Math.floor(totalMs / THIRTY_SEC_MS);
@@ -647,6 +673,18 @@
       }
       if (totalMs < EIGHT_MIN_MS) return 0;
       return 1 + Math.floor((totalMs - EIGHT_MIN_MS) / FIFTEEN_MIN_MS);
+    }
+
+    function computeToneMilestones(item, totalMs) {
+      if (item.mode === "30s") {
+        return Math.floor(totalMs / THIRTY_SEC_MS);
+      }
+      if (item.mode === "30m") {
+        return Math.floor(totalMs / THIRTY_MIN_MS);
+      }
+      const thresholdMs = getToneThresholdMin(item.code) * 60 * 1000;
+      if (totalMs < thresholdMs) return 0;
+      return 1 + Math.floor((totalMs - thresholdMs) / FIFTEEN_MIN_MS);
     }
 
     function formatDuration(ms) {
@@ -708,7 +746,6 @@
       const nowIso = new Date(nowMs).toISOString();
       const isThisCodeRunning = Boolean(state.currentSession.activeTimers[code]);
 
-      // Stop any currently running timer(s) first so only one code is active at a time
       stopAllActiveTimers(nowMs, nowIso);
 
       if (!isThisCodeRunning) {
@@ -728,6 +765,26 @@
       state.currentSession.runs = state.currentSession.runs.filter((r) => r.code !== code);
       saveState();
       renderAll(false);
+    }
+
+    function setToneThreshold(code, minutes) {
+      if (!state.currentSession.toneThresholdMin) {
+        state.currentSession.toneThresholdMin = {};
+      }
+      state.currentSession.toneThresholdMin[code] = Number(minutes);
+
+      const item = CODES.find((c) => c.code === code);
+      if (item) {
+        const totalMs = getCodeTotalMs(code);
+        const currentMilestones = computeToneMilestones(item, totalMs);
+        const prevAlerted = state.currentSession.lastAlertedCompletions?.[code] || 0;
+        if (currentMilestones < prevAlerted) {
+          state.currentSession.lastAlertedCompletions[code] = currentMilestones;
+        }
+      }
+
+      saveState();
+      updateLiveCards(Date.now(), false);
     }
 
     function buildCodesGrid() {
@@ -751,6 +808,20 @@
           const card = document.createElement("div");
           card.className = "code-card";
           card.id = `card-${item.code}`;
+
+          const toneControlHtml = item.mode === "8m15m"
+            ? `
+              <div class="tone-row">
+                <label for="tone-${item.code}">Tone option:</label>
+                <select id="tone-${item.code}">
+                  <option value="8">8 minutes</option>
+                  <option value="15">15 minutes</option>
+                  <option value="23">23 minutes</option>
+                </select>
+              </div>
+            `
+            : "";
+
           card.innerHTML = `
             <div class="card-top">
               <div>
@@ -759,6 +830,7 @@
               </div>
               <span class="rule-pill">${item.badge}</span>
             </div>
+            ${toneControlHtml}
             <div class="timer-row">
               <div class="elapsed" id="elapsed-${item.code}">00:00:00</div>
               <div class="completions-box">
@@ -772,6 +844,12 @@
               <button class="btn-ghost" id="reset-${item.code}" title="Clear this code's time in current session">Reset</button>
             </div>
           `;
+
+          if (item.mode === "8m15m") {
+            const selectEl = card.querySelector(`#tone-${item.code}`);
+            selectEl.value = String(getToneThresholdMin(item.code));
+            selectEl.addEventListener("change", (e) => setToneThreshold(item.code, e.target.value));
+          }
 
           card.querySelector(`#btn-${item.code}`).addEventListener("click", () => toggleTimer(item.code));
           card.querySelector(`#reset-${item.code}`).addEventListener("click", () => resetCodeInCurrentSession(item.code));
@@ -791,17 +869,22 @@
         const isRunning = Boolean(active);
         const totalMs = getCodeTotalMs(item.code, nowMs);
         const completions = computeCompletions(item.mode, totalMs);
+        const toneMilestones = computeToneMilestones(item, totalMs);
 
         if (!state.currentSession.lastAlertedCompletions) {
           state.currentSession.lastAlertedCompletions = {};
         }
         const prevAlerted = state.currentSession.lastAlertedCompletions[item.code] || 0;
-        if (allowAlerts && isRunning && completions > prevAlerted) {
-          state.currentSession.lastAlertedCompletions[item.code] = completions;
+        if (allowAlerts && isRunning && toneMilestones > prevAlerted) {
+          state.currentSession.lastAlertedCompletions[item.code] = toneMilestones;
           stateChanged = true;
-          triggerCompletionAlert(item, completions);
-        } else if (!allowAlerts && completions > prevAlerted) {
-          state.currentSession.lastAlertedCompletions[item.code] = completions;
+          const thresholdMin = getToneThresholdMin(item.code);
+          const detailText = item.mode === "8m15m"
+            ? `reached ${thresholdMin}-min tone option (${completions} unit${completions === 1 ? "" : "s"} completed)`
+            : `reached ${completions} completed ${completions === 1 ? "unit" : "units"}`;
+          triggerCompletionAlert(item, detailText, toneMilestones);
+        } else if (!allowAlerts && toneMilestones > prevAlerted) {
+          state.currentSession.lastAlertedCompletions[item.code] = toneMilestones;
           stateChanged = true;
         }
 
@@ -810,6 +893,12 @@
         const compEl = document.getElementById(`comp-${item.code}`);
         const hintEl = document.getElementById(`hint-${item.code}`);
         const btnEl = document.getElementById(`btn-${item.code}`);
+        const selectEl = document.getElementById(`tone-${item.code}`);
+
+        if (selectEl) {
+          const desiredVal = String(getToneThresholdMin(item.code));
+          if (selectEl.value !== desiredVal) selectEl.value = desiredVal;
+        }
 
         if (card) card.classList.toggle("running", isRunning);
         if (elapsedEl) elapsedEl.textContent = formatDuration(totalMs);
@@ -823,13 +912,15 @@
             const remMs = THIRTY_MIN_MS - (totalMs % THIRTY_MIN_MS);
             hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30m completion in ${formatDuration(remMs)}`;
           } else {
-            if (totalMs < EIGHT_MIN_MS) {
-              const needMs = EIGHT_MIN_MS - totalMs;
-              hintEl.textContent = `${isRunning ? "Running • " : ""}${formatDuration(needMs)} more needed to reach 8:00 minimum`;
+            const thresholdMin = getToneThresholdMin(item.code);
+            const thresholdMs = thresholdMin * 60 * 1000;
+            if (totalMs < thresholdMs) {
+              const needMs = thresholdMs - totalMs;
+              hintEl.textContent = `${isRunning ? "Running • " : ""}Tone at ${thresholdMin}:00 in ${formatDuration(needMs)}`;
             } else {
-              const nextUnitAtMs = EIGHT_MIN_MS + completions * FIFTEEN_MIN_MS;
-              const remMs = Math.max(0, nextUnitAtMs - totalMs);
-              hintEl.textContent = `${isRunning ? "Running • " : ""}Next unit at ${formatDuration(nextUnitAtMs)} (${formatDuration(remMs)} left)`;
+              const nextToneAtMs = thresholdMs + toneMilestones * FIFTEEN_MIN_MS;
+              const remMs = Math.max(0, nextToneAtMs - totalMs);
+              hintEl.textContent = `${isRunning ? "Running • " : ""}Tone set: ${thresholdMin}m • Next tone at ${formatDuration(nextToneAtMs)} (${formatDuration(remMs)} left)`;
             }
           }
         }
@@ -942,7 +1033,8 @@
         label: "",
         activeTimers: {},
         runs: [],
-        lastAlertedCompletions: {}
+        lastAlertedCompletions: {},
+        toneThresholdMin: {}
       };
       saveState();
       renderAll(false);
@@ -1080,7 +1172,7 @@
       saveState();
     });
 
-    document.getElementById("enableAlertsBtn").addEventListener("click", handleEnableAlertsClick);
+    // document.getElementById("enableAlertsBtn").addEventListener("click", handleEnableAlertsClick);
     document.getElementById("saveSessionBtn").addEventListener("click", logCurrentSessionToHistory);
     document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
     document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
