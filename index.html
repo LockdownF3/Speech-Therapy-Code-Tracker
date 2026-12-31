@@ -49,7 +49,7 @@
     header {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
       margin: 10px 0 18px;
@@ -57,19 +57,20 @@
 
     .brand {
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
       min-width: 0;
     }
 
     .brand-logo {
-      height: 44px;
+      height: 54px;
       width: auto;
-      max-width: 170px;
+      max-width: 240px;
       object-fit: contain;
       border-radius: 8px;
       background: #ffffff;
-      padding: 4px 8px;
+      padding: 5px 10px;
       flex-shrink: 0;
     }
 
