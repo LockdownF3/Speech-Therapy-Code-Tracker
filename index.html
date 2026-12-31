@@ -100,6 +100,11 @@
       color: var(--text);
     }
 
+    .btn-alert-on {
+      background: #0d9488;
+      border: 1px solid #14b8a6;
+    }
+
     .domain-block {
       margin-bottom: 22px;
     }
@@ -132,6 +137,16 @@
     .code-card.running {
       border-color: var(--ok);
       box-shadow: 0 0 0 1px var(--ok);
+    }
+
+    .code-card.flash {
+      animation: pulseAlert 1.2s ease-out 2;
+    }
+
+    @keyframes pulseAlert {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.9); border-color: var(--accent); }
+      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); border-color: var(--ok); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
     }
 
     .card-top {
@@ -325,17 +340,60 @@
       margin-top: 8px;
       font-weight: 600;
     }
+
+    #toastContainer {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      left: 16px;
+      max-width: 420px;
+      margin-left: auto;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      border-left: 5px solid var(--ok);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toast-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .toast-body {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
   </style>
 </head>
 <body>
+  <div id="toastContainer"></div>
+
   <div class="app">
     <header>
       <div>
-        <h1>Clinical Code Concurrent Timer</h1>
-        <div class="sub">Run multiple code timers simultaneously • Track 30-min &amp; 8-min/15-min completions • Log &amp; review sessions</div>
+        <h1>Clinical Code Single-Active Timer</h1>
+        <div class="sub">One active code timer at a time (auto-switches on start) • Track 30-min &amp; 8-min/15-min completions • Log &amp; review sessions</div>
       </div>
       <div class="session-meta">
         <input type="text" id="sessionLabelInput" placeholder="Current session label / client ID..." />
+        <button class="btn-primary" id="enableAlertsBtn">Enable Alerts &amp; Test Tone</button>
         <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
         <button class="btn-danger" id="clearCurrentBtn">Clear Current Session</button>
       </div>
@@ -380,10 +438,10 @@
   </div>
 
   <script>
-    // mode "30m": increments every 30:00 (1,800,000 ms)
-    // mode "8m15m": 15-minute unit code that counts once >= 8:00 (480,000 ms) is reached,
-    //   then each additional 15:00 (900,000 ms) block (e.g., >=8m = 1, >=23m = 2, >=38m = 3...)
     const CODES = [
+      // Temporary test code (remove before production clinical use)
+      { code: "TEST-30S", domain: "Testing", label: "Alert & Tone Test (30-sec)", mode: "30s", badge: "30-sec test" },
+
       // Fluency
       { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
       { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
@@ -410,11 +468,132 @@
     ];
 
     const STORAGE_KEY = "clinical_code_timer_v2";
+    const THIRTY_SEC_MS = 30 * 1000;
     const THIRTY_MIN_MS = 30 * 60 * 1000;
     const EIGHT_MIN_MS = 8 * 60 * 1000;
     const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
     let state = loadState();
+    let audioCtx = null;
+
+    function unlockAudio() {
+      try {
+        if (navigator && navigator.audioSession) {
+          navigator.audioSession.type = "playback";
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      } catch {
+        return null;
+      }
+    }
+
+    function playCompletionTone() {
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const notes = [
+          { freq: 880, start: 0, dur: 0.18 },
+          { freq: 1174.66, start: 0.22, dur: 0.28 }
+        ];
+        for (const n of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(n.freq, now + n.start);
+          gain.gain.setValueAtTime(0.0001, now + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + n.start);
+          osc.stop(now + n.start + n.dur + 0.02);
+        }
+      } catch {}
+    }
+
+    function showToast(title, body) {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.innerHTML = `
+        <div>
+          <div class="toast-title">${escapeHtml(title)}</div>
+          <div class="toast-body">${escapeHtml(body)}</div>
+        </div>
+        <button class="btn-ghost" style="padding:4px 9px;font-size:0.78rem;">OK</button>
+      `;
+      toast.querySelector("button").addEventListener("click", () => toast.remove());
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 9000);
+    }
+
+    function triggerCompletionAlert(item, completions) {
+      const title = `Code ${item.code} Completed (${completions})`;
+      const body = `${item.label} reached ${completions} completed ${completions === 1 ? "unit" : "units"}.`;
+
+      playCompletionTone();
+      showToast(title, body);
+
+      if (navigator.vibrate) {
+        try { navigator.vibrate([200, 100, 200]); } catch {}
+      }
+
+      const card = document.getElementById(`card-${item.code}`);
+      if (card) {
+        card.classList.remove("flash");
+        void card.offsetWidth;
+        card.classList.add("flash");
+      }
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(title, { body });
+        } catch {}
+      }
+    }
+
+    function updateAlertsButtonLabel() {
+      const btn = document.getElementById("enableAlertsBtn");
+      if (!btn) return;
+      if (!("Notification" in window)) {
+        btn.textContent = "Test Tone (In-App Alerts)";
+        btn.classList.remove("btn-alert-on");
+        return;
+      }
+      if (Notification.permission === "granted") {
+        btn.textContent = "Alerts On • Test Tone";
+        btn.classList.add("btn-alert-on");
+      } else if (Notification.permission === "denied") {
+        btn.textContent = "Notifications Blocked • Test Tone";
+        btn.classList.remove("btn-alert-on");
+      } else {
+        btn.textContent = "Enable Alerts & Test Tone";
+        btn.classList.remove("btn-alert-on");
+      }
+    }
+
+    async function handleEnableAlertsClick() {
+      unlockAudio();
+      playCompletionTone();
+
+      if ("Notification" in window && Notification.permission === "default") {
+        try {
+          await Notification.requestPermission();
+        } catch {}
+      }
+
+      updateAlertsButtonLabel();
+      showToast("Alerts Ready", "Completion tone tested. You'll hear a chime at each milestone.");
+    }
 
     function defaultState() {
       return {
@@ -422,10 +601,11 @@
           id: "sess-" + Date.now(),
           startedAt: new Date().toISOString(),
           label: "",
-          activeTimers: {}, // code -> { startMs, startIso }
-          runs: []          // { id, code, startIso, endIso, durationMs }
+          activeTimers: {},
+          runs: [],
+          lastAlertedCompletions: {}
         },
-        history: []         // saved session objects
+        history: []
       };
     }
 
@@ -435,12 +615,17 @@
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
         const def = defaultState();
+        const activeTimers = (parsed.currentSession && parsed.currentSession.activeTimers) || {};
+        // Enforce single active timer if prior state had multiple running
+        const activeEntries = Object.entries(activeTimers);
+        const normalizedActive = activeEntries.length > 0 ? { [activeEntries[0][0]]: activeEntries[0][1] } : {};
         return {
           currentSession: {
             ...def.currentSession,
             ...(parsed.currentSession || {}),
-            activeTimers: (parsed.currentSession && parsed.currentSession.activeTimers) || {},
-            runs: (parsed.currentSession && Array.isArray(parsed.currentSession.runs)) ? parsed.currentSession.runs : []
+            activeTimers: normalizedActive,
+            runs: (parsed.currentSession && Array.isArray(parsed.currentSession.runs)) ? parsed.currentSession.runs : [],
+            lastAlertedCompletions: (parsed.currentSession && parsed.currentSession.lastAlertedCompletions) || {}
           },
           history: Array.isArray(parsed.history) ? parsed.history : []
         };
@@ -454,10 +639,12 @@
     }
 
     function computeCompletions(mode, totalMs) {
+      if (mode === "30s") {
+        return Math.floor(totalMs / THIRTY_SEC_MS);
+      }
       if (mode === "30m") {
         return Math.floor(totalMs / THIRTY_MIN_MS);
       }
-      // 8-min threshold for first 15-min unit, then each additional 15-min block
       if (totalMs < EIGHT_MIN_MS) return 0;
       return 1 + Math.floor((totalMs - EIGHT_MIN_MS) / FIFTEEN_MIN_MS);
     }
@@ -501,21 +688,30 @@
       return sum;
     }
 
-    function toggleTimer(code) {
-      const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
-      const active = state.currentSession.activeTimers[code];
-
-      if (active) {
-        delete state.currentSession.activeTimers[code];
+    function stopAllActiveTimers(nowMs, nowIso) {
+      const activeEntries = Object.entries(state.currentSession.activeTimers || {});
+      for (const [runningCode, active] of activeEntries) {
         state.currentSession.runs.unshift({
-          id: `${code}-${nowMs}`,
-          code,
+          id: `${runningCode}-${nowMs}`,
+          code: runningCode,
           startIso: active.startIso,
           endIso: nowIso,
           durationMs: Math.max(0, nowMs - active.startMs)
         });
-      } else {
+      }
+      state.currentSession.activeTimers = {};
+    }
+
+    function toggleTimer(code) {
+      unlockAudio();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const isThisCodeRunning = Boolean(state.currentSession.activeTimers[code]);
+
+      // Stop any currently running timer(s) first so only one code is active at a time
+      stopAllActiveTimers(nowMs, nowIso);
+
+      if (!isThisCodeRunning) {
         state.currentSession.activeTimers[code] = {
           startMs: nowMs,
           startIso: nowIso
@@ -523,14 +719,15 @@
       }
 
       saveState();
-      renderAll();
+      renderAll(false);
     }
 
     function resetCodeInCurrentSession(code) {
       delete state.currentSession.activeTimers[code];
+      delete state.currentSession.lastAlertedCompletions[code];
       state.currentSession.runs = state.currentSession.runs.filter((r) => r.code !== code);
       saveState();
-      renderAll();
+      renderAll(false);
     }
 
     function buildCodesGrid() {
@@ -586,12 +783,27 @@
       }
     }
 
-    function updateLiveCards(nowMs = Date.now()) {
+    function updateLiveCards(nowMs = Date.now(), allowAlerts = true) {
+      let stateChanged = false;
+
       for (const item of CODES) {
         const active = state.currentSession.activeTimers[item.code];
         const isRunning = Boolean(active);
         const totalMs = getCodeTotalMs(item.code, nowMs);
         const completions = computeCompletions(item.mode, totalMs);
+
+        if (!state.currentSession.lastAlertedCompletions) {
+          state.currentSession.lastAlertedCompletions = {};
+        }
+        const prevAlerted = state.currentSession.lastAlertedCompletions[item.code] || 0;
+        if (allowAlerts && isRunning && completions > prevAlerted) {
+          state.currentSession.lastAlertedCompletions[item.code] = completions;
+          stateChanged = true;
+          triggerCompletionAlert(item, completions);
+        } else if (!allowAlerts && completions > prevAlerted) {
+          state.currentSession.lastAlertedCompletions[item.code] = completions;
+          stateChanged = true;
+        }
 
         const card = document.getElementById(`card-${item.code}`);
         const elapsedEl = document.getElementById(`elapsed-${item.code}`);
@@ -604,7 +816,10 @@
         if (compEl) compEl.textContent = String(completions);
 
         if (hintEl) {
-          if (item.mode === "30m") {
+          if (item.mode === "30s") {
+            const remMs = THIRTY_SEC_MS - (totalMs % THIRTY_SEC_MS);
+            hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30s completion in ${formatDuration(remMs)}`;
+          } else if (item.mode === "30m") {
             const remMs = THIRTY_MIN_MS - (totalMs % THIRTY_MIN_MS);
             hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30m completion in ${formatDuration(remMs)}`;
           } else {
@@ -624,6 +839,8 @@
           btnEl.classList.toggle("stop", isRunning);
         }
       }
+
+      if (stateChanged) saveState();
     }
 
     function renderCurrentSummaryAndRuns() {
@@ -681,17 +898,7 @@
       const nowMs = Date.now();
       const nowIso = new Date(nowMs).toISOString();
 
-      // Auto-stop any currently running timers so their time is cleanly captured in the logged session
-      for (const [code, active] of Object.entries(state.currentSession.activeTimers)) {
-        state.currentSession.runs.unshift({
-          id: `${code}-${nowMs}`,
-          code,
-          startIso: active.startIso,
-          endIso: nowIso,
-          durationMs: Math.max(0, nowMs - active.startMs)
-        });
-      }
-      state.currentSession.activeTimers = {};
+      stopAllActiveTimers(nowMs, nowIso);
 
       const codeTotals = {};
       for (const c of CODES) {
@@ -724,7 +931,7 @@
       saveState();
       renderHistory();
       renderCurrentSummaryAndRuns();
-      updateLiveCards(nowMs);
+      updateLiveCards(nowMs, false);
     }
 
     function clearCurrentSession() {
@@ -734,10 +941,11 @@
         startedAt: new Date().toISOString(),
         label: "",
         activeTimers: {},
-        runs: []
+        runs: [],
+        lastAlertedCompletions: {}
       };
       saveState();
-      renderAll();
+      renderAll(false);
     }
 
     function renderHistory() {
@@ -861,8 +1069,8 @@
         .replaceAll('"', "&quot;");
     }
 
-    function renderAll() {
-      updateLiveCards();
+    function renderAll(allowAlerts = false) {
+      updateLiveCards(Date.now(), allowAlerts);
       renderCurrentSummaryAndRuns();
       renderHistory();
     }
@@ -872,6 +1080,7 @@
       saveState();
     });
 
+    document.getElementById("enableAlertsBtn").addEventListener("click", handleEnableAlertsClick);
     document.getElementById("saveSessionBtn").addEventListener("click", logCurrentSessionToHistory);
     document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
     document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
@@ -884,12 +1093,13 @@
     });
 
     buildCodesGrid();
+    updateAlertsButtonLabel();
     document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
-    renderAll();
+    renderAll(false);
 
     setInterval(() => {
       const nowMs = Date.now();
-      updateLiveCards(nowMs);
+      updateLiveCards(nowMs, true);
       if (Object.keys(state.currentSession.activeTimers).length > 0) {
         renderCurrentSummaryAndRuns();
       }
