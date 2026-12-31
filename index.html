@@ -1,506 +1,533 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Clinical Code 53-Min Session Timer</title>
+
+  <!-- PWA / iOS standalone metadata -->
   <meta name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Code Timer" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Clinical Code Timer &amp; 53-Min Session Logger</title>
+  <link rel="apple-touch-icon" href="./littlehandslogo.png" />
+
   <style>
     :root {
       --bg: #0b1120;
-      --surface: #111827;
-      --surface-2: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
+      --panel: #111a2e;
+      --panel-2: #16223b;
+      --text: #e5edf8;
       --muted: #94a3b8;
+      --border: #253454;
       --accent: #38bdf8;
-      --ok: #22c55e;
+      --accent-2: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
+      --radius: 14px;
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 20px;
+      line-height: 1.45;
+      padding: env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 28px);
     }
 
-    .app {
-      max-width: 1240px;
+    .wrap {
+      max-width: 960px;
       margin: 0 auto;
     }
 
     header {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 20px;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 10px 0 18px;
     }
 
-    header h1 {
-      margin: 0 0 4px 0;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      max-width: 170px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #ffffff;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
       font-size: 1.35rem;
+      letter-spacing: -0.01em;
     }
 
     .sub {
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.9rem;
+      margin-top: 2px;
     }
 
-    .session-meta {
+    .status-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
 
-    input[type="text"], textarea, select {
-      background: var(--bg);
-      color: var(--text);
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-family: inherit;
-      font-size: 0.9rem;
+      background: var(--panel);
     }
 
-    input[type="text"]:focus, textarea:focus, select:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+    .badge.ok { border-color: rgba(34,197,94,.45); color: #86efac; }
+    .badge.warn { border-color: rgba(245,158,11,.45); color: #fcd34d; }
+    .badge.off { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      color: #f8fafc;
+    }
+
+    .clock-box {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .clock-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .active-code {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .cap-text {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .countdown {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2.6rem, 8vw, 4rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      margin: 6px 0;
+      line-height: 1.05;
+    }
+
+    .progress-wrap {
+      height: 10px;
+      background: #09101d;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 10px 0 6px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s linear;
+    }
+
+    .meta-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
     }
 
     button {
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 600;
-      font-size: 0.88rem;
-      cursor: pointer;
-      color: #fff;
-      transition: transform 0.05s ease, opacity 0.15s ease;
-    }
-
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-primary { background: #0284c7; }
-    .btn-success { background: #16a34a; }
-    .btn-danger { background: var(--danger); }
-    .btn-warn { background: #d97706; color: #0b1120; }
-    .btn-ghost {
-      background: var(--surface-2);
+      appearance: none;
       border: 1px solid var(--border);
+      background: var(--panel-2);
       color: var(--text);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
     }
 
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
-      margin-bottom: 20px;
-    }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: #4ade80; color: #fff; }
+    button.warn { background: #b45309; border-color: #fbbf24; color: #fff; }
+    button.danger { background: #991b1b; border-color: #f87171; color: #fff; }
 
-    .panel-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .panel-header h2 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-
-    .session-53-bar {
+    .codes-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
     }
 
-    .stat-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
+    @media (max-width: 520px) {
+      .codes-grid { grid-template-columns: 1fr; }
     }
 
-    .stat-label {
-      font-size: 0.76rem;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .stat-val {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 1.4rem;
-      font-weight: 800;
-      margin-top: 4px;
-    }
-
-    .progress-track {
-      height: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 16px;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--ok));
-      width: 0%;
-      transition: width 0.25s ease;
-    }
-
-    .builder-row {
+    .code-btn {
+      text-align: left;
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 14px;
+      flex-direction: column;
+      gap: 2px;
+      padding: 11px 12px;
     }
 
-    .builder-row select {
-      min-width: 210px;
-      flex: 1;
+    .code-btn .top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+    }
+
+    .code-btn .desc {
+      font-size: 0.8rem;
+      color: var(--muted);
     }
 
     .queue-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
+      margin-top: 8px;
     }
 
-    .queue-item {
+    .q-item {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      padding: 10px 12px;
       border-radius: 10px;
-      padding: 12px 14px;
-    }
-
-    .queue-item.active {
-      border-color: var(--ok);
-      box-shadow: 0 0 0 1px var(--ok);
-    }
-
-    .queue-item.alerting {
-      border-color: var(--warn);
-      animation: pulseAlert 1.2s ease-in-out infinite;
-    }
-
-    .queue-item.done {
-      opacity: 0.72;
-      border-color: #166534;
-    }
-
-    @keyframes pulseAlert {
-      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85); }
-      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
-    }
-
-    .badge {
-      font-size: 0.74rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--surface-2);
       border: 1px solid var(--border);
-      color: #cbd5e1;
-      white-space: nowrap;
+      background: var(--panel-2);
+      font-size: 0.9rem;
     }
 
-    .badge-ok { border-color: #16a34a; color: #86efac; }
-    .badge-warn { border-color: #f59e0b; color: #fde68a; }
-
-    .mono {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    .q-item.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56,189,248,.35);
     }
 
-    .summary-strip {
+    .q-item.done { opacity: 0.65; }
+
+    .q-actions {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 6px;
     }
 
-    .summary-chip {
-      background: var(--surface-2);
+    .q-actions button {
+      padding: 5px 9px;
+      font-size: 0.8rem;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .field-row { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 0.82rem;
+      background: #09101d;
+      color: var(--text);
+      font-size: 0.92rem;
     }
 
-    .summary-chip strong {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #fde68a;
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .history-wrap {
+      margin-top: 14px;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
     }
 
     th, td {
       text-align: left;
-      padding: 9px 10px;
+      padding: 9px 8px;
       border-bottom: 1px solid var(--border);
+      vertical-align: top;
     }
 
-    th {
-      background: var(--bg);
-      color: var(--muted);
-      font-weight: 600;
-    }
+    th { color: var(--muted); font-weight: 600; }
 
-    .empty {
-      text-align: center;
-      color: var(--muted);
-      padding: 18px;
-    }
-
-    .history-item {
-      border: 1px solid var(--border);
-      background: var(--bg);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-
-    .history-top {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .history-title {
-      font-weight: 700;
-      font-size: 0.98rem;
-    }
-
-    .history-codes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .code-tag {
-      font-size: 0.78rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-    }
-
-    details summary {
-      cursor: pointer;
-      color: var(--accent);
-      font-size: 0.85rem;
-      margin-top: 8px;
-      font-weight: 600;
-    }
-
-    #toastContainer {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      left: 16px;
-      max-width: 420px;
-      margin-left: auto;
-      z-index: 9999;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      pointer-events: none;
-    }
+    .table-scroll { overflow-x: auto; }
 
     .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom) + 18px);
+      transform: translateX(-50%);
       background: #0f172a;
-      border: 1px solid var(--warn);
-      border-left: 5px solid var(--warn);
-      color: var(--text);
-      padding: 12px 14px;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 14px;
       border-radius: 10px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-      pointer-events: auto;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      font-size: 0.9rem;
+      z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45);
+      max-width: calc(100vw - 28px);
     }
 
-    .toast-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-    }
-
-    .toast-body {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div id="toastContainer"></div>
-
-  <div class="app">
+  <div class="wrap">
     <header>
-      <div>
-        <h1>Clinical Code 53-Min Session Timer</h1>
-        <div class="sub">Pick codes within the 53-min cap • Add the next code when one finishes • 100% local per-device storage</div>
+      <div class="brand">
+        <img src="./littlehandslogo.png" alt="Little Hands Pediatric Therapy logo" class="brand-logo" />
+        <div>
+          <h1>Clinical Code 53-Min Session Timer</h1>
+          <div class="sub">Pick codes within the 53-min cap • Add the next code when one finishes • 100% local per-device storage</div>
+        </div>
       </div>
-      <div class="session-meta">
-        <span class="badge" id="pushStatusBadge">Push: Off</span>
-        <button class="btn-ghost" id="enablePushBtn">Enable Lock-Screen Alerts</button>
-        <input type="text" id="sessionLabelInput" placeholder="Session label / client ID..." />
-        <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
-        <button class="btn-danger" id="clearCurrentBtn">Clear Session</button>
+      <div class="status-row">
+        <span id="pwaBadge" class="badge off">Browser Mode</span>
+        <span id="pushBadge" class="badge off">Push: Off</span>
+        <button id="enablePushBtn" class="primary" type="button">Enable Lock-Screen Alerts</button>
       </div>
     </header>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h2>53-Minute Session Builder</h2>
-        <span class="badge" id="sessionStatusBadge">0 / 53 min allocated</span>
-      </div>
+    <div class="grid">
+      <section class="card">
+        <h2>Session Clock &amp; Active Queue</h2>
 
-      <div class="session-53-bar">
-        <div class="stat-box">
-          <div class="stat-label">Session Cap</div>
-          <div class="stat-val">53:00</div>
+        <div class="clock-box">
+          <div class="clock-top">
+            <div id="activeCodeLabel" class="active-code">No active code</div>
+            <div id="sessionCapLabel" class="cap-text">Session total: 0 / 53 min</div>
+          </div>
+          <div id="countdownDisplay" class="countdown">00:00</div>
+          <div class="progress-wrap">
+            <div id="progressBar" class="progress-bar"></div>
+          </div>
+          <div class="meta-line">
+            <span id="blockRangeLabel">Add a code to begin</span>
+            <span id="remainingCapLabel">53 min remaining in cap</span>
+          </div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Allocated / Used</div>
-          <div class="stat-val" id="allocatedMinVal">0 min</div>
+
+        <div class="field-row">
+          <div>
+            <label for="clientLabel">Client / Session Label (optional, local only)</label>
+            <input id="clientLabel" type="text" placeholder="e.g., Initial / Follow-up" maxlength="60" />
+          </div>
+          <div>
+            <label for="alertSoundMode">In-App Cue</label>
+            <select id="alertSoundMode">
+              <option value="chime">Soft Chime + Vibration</option>
+              <option value="silent">Silent (Push / Visual Only)</option>
+            </select>
+          </div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Remaining Budget</div>
-          <div class="stat-val" id="remainingMinVal" style="color: var(--accent);">53 min</div>
+
+        <div class="controls">
+          <button id="startBtn" class="success" type="button">Start</button>
+          <button id="pauseBtn" class="warn" type="button" disabled>Pause</button>
+          <button id="completeBlockBtn" class="primary" type="button" disabled>Finish Block Early</button>
+          <button id="resetSessionBtn" class="danger" type="button">Clear Session</button>
+          <button id="testPushBtn" type="button">Test Push (5s)</button>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">Active Code Timer</div>
-          <div class="stat-val" id="activeTimerDisplay">00:00</div>
+
+        <div id="queueList" class="queue-list"></div>
+
+        <div class="hint">
+          <strong>iPhone Lock-Screen Alerts:</strong> Open this GitHub Pages URL in Safari → <strong>Share</strong> → <strong>Add to Home Screen</strong> → open from the Home Screen icon → tap <strong>Enable Lock-Screen Alerts</strong>.
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Add Clinical Code (Max 53 Min Total)</h2>
+        <div id="codesGrid" class="codes-grid"></div>
+
+        <div class="field-row">
+          <div>
+            <label for="customMinutes">Custom Add-On Minutes</label>
+            <input id="customMinutes" type="number" min="1" max="53" value="15" />
+          </div>
+          <div>
+            <label for="customCodeName">Custom Label</label>
+            <input id="customCodeName" type="text" placeholder="e.g., Add-on / Check-in" maxlength="32" />
+          </div>
+        </div>
+        <div class="controls">
+          <button id="addCustomBtn" type="button">Add Custom Block</button>
+        </div>
+
+        <div class="hint">
+          When a block finishes, it logs to history and automatically starts the next queued code (if any). You can also add the next code mid-session as long as total planned minutes stay at or below 53.
+        </div>
+      </section>
+    </div>
+
+    <section class="card history-wrap">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;">Completed Session Log (Local Device)</h2>
+        <div class="controls" style="margin:0;">
+          <button id="exportCsvBtn" type="button">Export CSV</button>
+          <button id="clearHistoryBtn" class="danger" type="button">Wipe History</button>
         </div>
       </div>
-
-      <div class="progress-track">
-        <div class="progress-fill" id="sessionProgressFill"></div>
-      </div>
-
-      <div class="builder-row" id="addCodeBar">
-        <select id="codeSelect"></select>
-        <select id="durationSelect"></select>
-        <button class="btn-primary" id="addCodeBtn">+ Add &amp; Start Code</button>
-      </div>
-
-      <div class="queue-list" id="queueList"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Current Session — Code Summary &amp; Run Log</h2>
-        <span class="sub" id="currentRunCount">0 completed blocks</span>
-      </div>
-      <div class="summary-strip" id="currentSummaryStrip"></div>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Code</th>
-              <th>Domain</th>
-              <th>Target</th>
-              <th>Start</th>
-              <th>End</th>
-              <th>Actual Duration</th>
-              <th>Status</th>
+              <th>Date / Time</th>
+              <th>Label</th>
+              <th>Codes &amp; Blocks</th>
+              <th>Total Min</th>
+              <th></th>
             </tr>
           </thead>
-          <tbody id="currentRunsBody"></tbody>
+          <tbody id="historyBody">
+            <tr><td colspan="5" style="color:var(--muted);">No completed sessions logged yet.</td></tr>
+          </tbody>
         </table>
       </div>
     </section>
-
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Saved Session History</h2>
-        <div style="display:flex;gap:8px;">
-          <button class="btn-ghost" id="exportHistoryCsvBtn">Export History CSV</button>
-          <button class="btn-ghost" id="wipeHistoryBtn">Wipe All History</button>
-        </div>
-      </div>
-      <div id="historyList"></div>
-    </section>
   </div>
 
+  <div id="toast" class="toast hidden"></div>
+
   <script>
-    const CODES = [
-      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", allowedMin: [30] },
-      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8/15/23-min)", allowedMin: [8, 15, 23] },
-
-      { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", allowedMin: [30] },
-      { code: "92657", domain: "Speech Sound Production", label: "Speech Sound Production (8/15/23-min)", allowedMin: [8, 15, 23] },
-
-      { code: "92658", domain: "Language", label: "Language (30-min)", allowedMin: [30] },
-      { code: "92659", domain: "Language", label: "Language (8/15/23-min)", allowedMin: [8, 15, 23] },
-
-      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", allowedMin: [30] },
-      { code: "92655", domain: "Fluency", label: "Fluency (8/15/23-min)", allowedMin: [8, 15, 23] },
-
-      { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", allowedMin: [30] },
-      { code: "92663", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (8/15/23-min)", allowedMin: [8, 15, 23] },
-
-      { code: "97129", domain: "Cognitive Function", label: "Cognitive Function (30-min)", allowedMin: [30] },
-      { code: "97130", domain: "Cognitive Function", label: "Cognitive Function (8/15/23-min)", allowedMin: [8, 15, 23] }
-    ];
+    const PUSH_API_BASE = "https://code-timer-push.<your-subdomain>.workers.dev";
+    const VAPID_PUBLIC_KEY = "<YOUR_VAPID_PUBLIC_KEY>";
 
     const SESSION_CAP_MIN = 53;
-    const STORAGE_KEY = "clinical_code_timer_53m_v1";
-    const ALERT_REPEAT_MS = 2400;
+    const STORAGE_KEY = "clinical_53_timer_state_v1";
+    const HISTORY_KEY = "clinical_53_timer_history_v1";
 
-    // Replace these with your deployed Cloudflare Worker + VAPID public key
-    const PUSH_API_BASE = "https://code-timer-push.j-andrew-cloud..workers.dev";
-    const VAPID_PUBLIC_KEY = "BM3e3H4gdUVLWtzyQSUa3h-5vbC5m6laMhoW4KgQriQJGOqD6DnYOOtvTpBRFCilEtwf3XX5AanUFed3QTn1Olo";
+    const CLINICAL_CODES = [
+      { code: "90832", minutes: 30, label: "Psychotherapy ~30m" },
+      { code: "90834", minutes: 45, label: "Psychotherapy ~45m" },
+      { code: "90837", minutes: 53, label: "Psychotherapy 53m+" },
+      { code: "90791", minutes: 53, label: "Diagnostic Eval" },
+      { code: "90846", minutes: 50, label: "Family w/o Pt" },
+      { code: "90847", minutes: 50, label: "Family w/ Pt" },
+      { code: "90839", minutes: 53, label: "Crisis First 60m" },
+      { code: "90840", minutes: 30, label: "Crisis Add-On +30m" }
+    ];
+
+    const els = {
+      pwaBadge: document.getElementById("pwaBadge"),
+      pushBadge: document.getElementById("pushBadge"),
+      enablePushBtn: document.getElementById("enablePushBtn"),
+      testPushBtn: document.getElementById("testPushBtn"),
+      activeCodeLabel: document.getElementById("activeCodeLabel"),
+      sessionCapLabel: document.getElementById("sessionCapLabel"),
+      countdownDisplay: document.getElementById("countdownDisplay"),
+      progressBar: document.getElementById("progressBar"),
+      blockRangeLabel: document.getElementById("blockRangeLabel"),
+      remainingCapLabel: document.getElementById("remainingCapLabel"),
+      clientLabel: document.getElementById("clientLabel"),
+      alertSoundMode: document.getElementById("alertSoundMode"),
+      startBtn: document.getElementById("startBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      completeBlockBtn: document.getElementById("completeBlockBtn"),
+      resetSessionBtn: document.getElementById("resetSessionBtn"),
+      queueList: document.getElementById("queueList"),
+      codesGrid: document.getElementById("codesGrid"),
+      customMinutes: document.getElementById("customMinutes"),
+      customCodeName: document.getElementById("customCodeName"),
+      addCustomBtn: document.getElementById("addCustomBtn"),
+      historyBody: document.getElementById("historyBody"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+      toast: document.getElementById("toast")
+    };
 
     let state = loadState();
-    let audioCtx = null;
+    let history = loadHistory();
     let pushSubscription = null;
-    const activeAlerts = new Map();
+    let toastTimer = null;
 
-    function escapeHtml(str) {
-      return String(str ?? "")
+    function escapeHtml(value) {
+      return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -508,182 +535,17 @@
         .replace(/'/g, "&#39;");
     }
 
-    function urlBase64ToUint8Array(base64String) {
-      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-      const raw = atob(base64);
-      return Uint8Array.from([...raw].map((ch) => ch.charCodeAt(0)));
-    }
-
-    function updatePushBadge(text, ok = false) {
-      const el = document.getElementById("pushStatusBadge");
-      el.textContent = text;
-      el.className = ok ? "badge badge-ok" : "badge";
-    }
-
-    async function syncExistingPushSubscription() {
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
-      try {
-        const reg = await navigator.serviceWorker.getRegistration("./");
-        if (!reg) return;
-        pushSubscription = await reg.pushManager.getSubscription();
-        if (pushSubscription) updatePushBadge("Push: Ready", true);
-      } catch {}
-    }
-
-    async function enableLockScreenAlerts() {
-      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        alert("Web Push is not available here. On iPhone, open this page from your Home Screen icon.");
-        return;
-      }
-      if (VAPID_PUBLIC_KEY.startsWith("YOUR_") || PUSH_API_BASE.includes("<your-subdomain>")) {
-        alert("Set PUSH_API_BASE and VAPID_PUBLIC_KEY in index.html first.");
-        return;
-      }
-      try {
-        const perm = await Notification.requestPermission();
-        if (perm !== "granted") {
-          updatePushBadge("Push: Blocked");
-          return;
-        }
-        const reg = await navigator.serviceWorker.register("./sw.js");
-        pushSubscription = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
-        });
-        updatePushBadge("Push: Ready", true);
-      } catch (err) {
-        updatePushBadge("Push: Error");
-        alert("Could not enable push alerts: " + (err?.message || err));
-      }
-    }
-
-    async function schedulePushAlert(block, remainingMs) {
-      if (!pushSubscription || remainingMs <= 0) return;
-      try {
-        await fetch(`${PUSH_API_BASE}/schedule`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            blockId: block.id,
-            delayMs: remainingMs,
-            subscription: pushSubscription,
-            title: `Code ${block.code} Complete (${block.targetMin}m)`,
-            body: `${block.domain} — tap to complete or add next code.`
-          })
-        });
-      } catch {}
-    }
-
-    async function cancelPushAlert(blockId) {
-      if (!pushSubscription) return;
-      try {
-        await fetch(`${PUSH_API_BASE}/cancel`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ blockId, endpoint: pushSubscription.endpoint })
-        });
-      } catch {}
-    }
-
-    function unlockAudio() {
-      try {
-        if (navigator && navigator.audioSession) {
-          navigator.audioSession.type = "playback";
-        }
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return null;
-        if (!audioCtx) audioCtx = new AudioCtx();
-        if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-        return audioCtx;
-      } catch {
-        return null;
-      }
-    }
-
-    async function playCompletionTone() {
-      const ctx = unlockAudio();
-      if (!ctx) return;
-      try {
-        if (ctx.state === "suspended") await ctx.resume();
-        const now = ctx.currentTime + 0.02;
-        const notes = [
-          { freq: 880, start: 0, dur: 0.18 },
-          { freq: 880, start: 0.38, dur: 0.18 },
-          { freq: 1174.66, start: 0.76, dur: 0.24 }
-        ];
-        for (const n of notes) {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(n.freq, now + n.start);
-          gain.gain.setValueAtTime(0.0001, now + n.start);
-          gain.gain.exponentialRampToValueAtTime(0.3, now + n.start + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(now + n.start);
-          osc.stop(now + n.start + n.dur + 0.02);
-        }
-      } catch {}
-    }
-
-    function stopAlert(blockId) {
-      const entry = activeAlerts.get(blockId);
-      if (!entry) return;
-      clearInterval(entry.intervalId);
-      if (entry.toastEl && entry.toastEl.parentNode) entry.toastEl.remove();
-      activeAlerts.delete(blockId);
-      renderQueue();
-    }
-
-    function stopAllAlerts() {
-      for (const id of [...activeAlerts.keys()]) stopAlert(id);
-    }
-
-    function triggerAlert(block) {
-      if (activeAlerts.has(block.id)) return;
-      const title = `Code ${block.code} Complete (${block.targetMin}m)`;
-      const body = `${block.domain} — Stop alert and add the next code.`;
-
-      const container = document.getElementById("toastContainer");
-      const toast = document.createElement("div");
-      toast.className = "toast";
-      toast.innerHTML = `
-        <div>
-          <div class="toast-title">${escapeHtml(title)}</div>
-          <div class="toast-body">${escapeHtml(body)}</div>
-        </div>
-        <button class="btn-warn" style="padding:6px 11px;font-size:0.78rem;white-space:nowrap;">Stop Alert</button>
-      `;
-      toast.querySelector("button").addEventListener("click", () => stopAlert(block.id));
-      container.appendChild(toast);
-
-      const fire = () => {
-        playCompletionTone();
-        if (navigator.vibrate) {
-          try { navigator.vibrate([250, 120, 250]); } catch {}
-        }
-      };
-      fire();
-      const intervalId = setInterval(fire, ALERT_REPEAT_MS);
-      activeAlerts.set(block.id, { intervalId, toastEl: toast });
-
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification(title, { body, requireInteraction: true }); } catch {}
-      }
-      renderQueue();
-    }
-
     function defaultState() {
       return {
-        currentSession: {
-          id: "sess-" + Date.now(),
-          startedAt: new Date().toISOString(),
-          label: "",
-          blocks: []
-        },
-        history: []
+        sessionId: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        clientLabel: "",
+        alertSoundMode: "chime",
+        blocks: [],
+        activeIndex: 0,
+        status: "idle",
+        blockStartedAt: null,
+        remainingMsOnPause: null,
+        completedBlocksLog: []
       };
     }
 
@@ -691,15 +553,7 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return {
-          currentSession: {
-            ...defaultState().currentSession,
-            ...(parsed.currentSession || {}),
-            blocks: Array.isArray(parsed.currentSession?.blocks) ? parsed.currentSession.blocks : []
-          },
-          history: Array.isArray(parsed.history) ? parsed.history : []
-        };
+        return { ...defaultState(), ...JSON.parse(raw) };
       } catch {
         return defaultState();
       }
@@ -709,440 +563,551 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function getAllocatedMinutes() {
-      return state.currentSession.blocks.reduce((sum, b) => sum + b.targetMin, 0);
-    }
-
-    function getRemainingMinutes() {
-      return Math.max(0, SESSION_CAP_MIN - getAllocatedMinutes());
-    }
-
-    function getBlockElapsedMs(b, nowMs = Date.now()) {
-      if (b.status === "running" && b.startedAtMs) {
-        return b.elapsedMs + Math.max(0, nowMs - b.startedAtMs);
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
       }
-      return b.elapsedMs;
     }
 
-    function formatMMSS(ms) {
-      const sec = Math.max(0, Math.floor(ms / 1000));
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    }
+
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.add("hidden"), 3400);
+    }
+
+    function formatMs(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
-    function formatTimeShort(iso) {
-      return iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "—";
+    function totalPlannedMinutes() {
+      return state.blocks.reduce((sum, b) => sum + b.minutes, 0);
     }
 
-    function formatDateTime(iso) {
-      return new Date(iso).toLocaleString([], { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    function activeBlock() {
+      return state.blocks[state.activeIndex] || null;
     }
 
-    function populateCodeDropdown() {
-      const codeSelect = document.getElementById("codeSelect");
-      const prev = codeSelect.value;
-      const rem = getRemainingMinutes();
-
-      codeSelect.innerHTML = CODES.map((c) => {
-        const minAllowed = Math.min(...c.allowedMin);
-        const disabled = minAllowed > rem ? "disabled" : "";
-        return `<option value="${c.code}" ${disabled}>${c.code} — ${escapeHtml(c.domain)} (${c.allowedMin.join("/")}m)</option>`;
-      }).join("");
-
-      const stillValid = [...codeSelect.options].some((o) => o.value === prev && !o.disabled);
-      if (stillValid) {
-        codeSelect.value = prev;
-      } else {
-        const firstEnabled = [...codeSelect.options].find((o) => !o.disabled);
-        if (firstEnabled) codeSelect.value = firstEnabled.value;
+    function getRemainingMs(now = Date.now()) {
+      const block = activeBlock();
+      if (!block) return 0;
+      const durationMs = block.minutes * 60 * 1000;
+      if (state.status === "running" && state.blockStartedAt) {
+        return Math.max(0, durationMs - (now - state.blockStartedAt));
       }
-      populateDurationDropdown();
+      if (state.status === "paused" && typeof state.remainingMsOnPause === "number") {
+        return Math.max(0, state.remainingMsOnPause);
+      }
+      return durationMs;
     }
 
-    function populateDurationDropdown() {
-      const codeSelect = document.getElementById("codeSelect");
-      const durSelect = document.getElementById("durationSelect");
-      const rem = getRemainingMinutes();
-      const meta = CODES.find((c) => c.code === codeSelect.value);
+    function playCue() {
+      if (state.alertSoundMode === "silent") return;
+      try {
+        if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 880;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => {
+          osc.stop();
+          ctx.close();
+        }, 380);
+      } catch {}
+    }
 
-      if (!meta || rem <= 0) {
-        durSelect.innerHTML = `<option value="">0 min left</option>`;
-        document.getElementById("addCodeBtn").disabled = true;
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = atob(base64);
+      return Uint8Array.from([...rawData].map((ch) => ch.charCodeAt(0)));
+    }
+
+    function isPushConfigured() {
+      return (
+        PUSH_API_BASE &&
+        !PUSH_API_BASE.includes("<your-subdomain>") &&
+        VAPID_PUBLIC_KEY &&
+        !VAPID_PUBLIC_KEY.includes("<YOUR_VAPID_PUBLIC_KEY>")
+      );
+    }
+
+    async function refreshPushStatus() {
+      const isStandalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+
+      els.pwaBadge.textContent = isStandalone ? "Home Screen PWA" : "Browser Mode";
+      els.pwaBadge.className = isStandalone ? "badge ok" : "badge warn";
+
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        els.pushBadge.textContent = "Push: Unsupported";
+        els.pushBadge.className = "badge off";
         return;
       }
 
-      durSelect.innerHTML = meta.allowedMin.map((m) => {
-        const disabled = m > rem ? "disabled" : "";
-        return `<option value="${m}" ${disabled}>${m} minutes</option>`;
-      }).join("");
-
-      const firstEnabled = [...durSelect.options].find((o) => !o.disabled);
-      document.getElementById("addCodeBtn").disabled = !firstEnabled;
-    }
-
-    function addAndStartCode() {
-      unlockAudio();
-      const codeVal = document.getElementById("codeSelect").value;
-      const targetMin = Number(document.getElementById("durationSelect").value);
-      const meta = CODES.find((c) => c.code === codeVal);
-      if (!meta || !targetMin || targetMin > getRemainingMinutes()) return;
-
-      const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
-
-      for (const b of state.currentSession.blocks) {
-        if (b.status === "running") {
-          b.elapsedMs = getBlockElapsedMs(b, nowMs);
-          b.startedAtMs = null;
-          b.status = "paused";
-          cancelPushAlert(b.id);
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        pushSubscription = sub;
+        if (Notification.permission === "granted" && sub) {
+          els.pushBadge.textContent = "Push: Ready";
+          els.pushBadge.className = "badge ok";
+        } else if (Notification.permission === "denied") {
+          els.pushBadge.textContent = "Push: Blocked";
+          els.pushBadge.className = "badge warn";
+        } else {
+          els.pushBadge.textContent = "Push: Off";
+          els.pushBadge.className = "badge off";
         }
+      } catch {
+        els.pushBadge.textContent = "Push: Check Failed";
+        els.pushBadge.className = "badge warn";
       }
-
-      const newBlock = {
-        id: "blk-" + nowMs,
-        code: meta.code,
-        domain: meta.domain,
-        targetMin,
-        status: "running",
-        elapsedMs: 0,
-        startedAtMs: nowMs,
-        startIso: nowIso,
-        endIso: null,
-        alerted: false
-      };
-
-      state.currentSession.blocks.push(newBlock);
-      saveState();
-      renderAll();
-      schedulePushAlert(newBlock, targetMin * 60 * 1000);
     }
 
-    function toggleBlockRun(id) {
-      unlockAudio();
-      const nowMs = Date.now();
-      const target = state.currentSession.blocks.find((b) => b.id === id);
-      if (!target || target.status === "done") return;
-
-      if (target.status === "running") {
-        target.elapsedMs = getBlockElapsedMs(target, nowMs);
-        target.startedAtMs = null;
-        target.status = "paused";
-        cancelPushAlert(target.id);
-      } else {
-        for (const b of state.currentSession.blocks) {
-          if (b.status === "running") {
-            b.elapsedMs = getBlockElapsedMs(b, nowMs);
-            b.startedAtMs = null;
-            b.status = "paused";
-            cancelPushAlert(b.id);
-          }
-        }
-        target.status = "running";
-        target.startedAtMs = nowMs;
-        const remainingMs = Math.max(0, target.targetMin * 60 * 1000 - target.elapsedMs);
-        if (!target.alerted && remainingMs > 0) {
-          schedulePushAlert(target, remainingMs);
-        }
+    async function enableLockScreenAlerts() {
+      if (!isPushConfigured()) {
+        showToast("Set PUSH_API_BASE and VAPID_PUBLIC_KEY in index.html first.");
+        return;
       }
-
-      saveState();
-      renderAll();
-    }
-
-    function completeBlock(id) {
-      stopAlert(id);
-      cancelPushAlert(id);
-      const nowMs = Date.now();
-      const target = state.currentSession.blocks.find((b) => b.id === id);
-      if (!target || target.status === "done") return;
-
-      target.elapsedMs = getBlockElapsedMs(target, nowMs);
-      target.startedAtMs = null;
-      target.endIso = new Date(nowMs).toISOString();
-      target.status = "done";
-
-      saveState();
-      renderAll();
-    }
-
-    function removeBlock(id) {
-      stopAlert(id);
-      cancelPushAlert(id);
-      state.currentSession.blocks = state.currentSession.blocks.filter((b) => b.id !== id);
-      saveState();
-      renderAll();
-    }
-
-    function renderStats(nowMs = Date.now()) {
-      const alloc = getAllocatedMinutes();
-      const rem = getRemainingMinutes();
-      const pct = Math.min(100, (alloc / SESSION_CAP_MIN) * 100);
-
-      document.getElementById("sessionStatusBadge").textContent = `${alloc} / ${SESSION_CAP_MIN} min allocated`;
-      document.getElementById("allocatedMinVal").textContent = `${alloc} min`;
-      document.getElementById("remainingMinVal").textContent = `${rem} min`;
-      document.getElementById("sessionProgressFill").style.width = `${pct}%`;
-
-      const active = state.currentSession.blocks.find((b) => b.status === "running");
-      document.getElementById("activeTimerDisplay").textContent = active ? formatMMSS(getBlockElapsedMs(active, nowMs)) : "00:00";
-
-      const hasActiveRunning = Boolean(active);
-      const addBar = document.getElementById("addCodeBar");
-      addBar.style.opacity = rem === 0 ? "0.55" : "1";
-      document.getElementById("addCodeBtn").textContent = hasActiveRunning ? "+ Pause & Start Next" : "+ Add & Start Code";
-    }
-
-    function renderQueue(nowMs = Date.now()) {
-      const list = document.getElementById("queueList");
-      const blocks = state.currentSession.blocks;
-
-      if (blocks.length === 0) {
-        list.innerHTML = `<div class="empty">Select your first code and duration above to start your 53-minute session.</div>`;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        showToast("Push not supported in this browser context.");
         return;
       }
 
-      list.innerHTML = blocks.map((b, i) => {
-        const elapsedMs = getBlockElapsedMs(b, nowMs);
-        const targetMs = b.targetMin * 60 * 1000;
-        const isAlerting = activeAlerts.has(b.id);
-        const cls = b.status === "done" ? "done" : isAlerting ? "alerting" : b.status === "running" ? "active" : "";
-
-        const statusBadge = b.status === "done"
-          ? `<span class="badge badge-ok">Completed</span>`
-          : isAlerting
-            ? `<span class="badge badge-warn">Time Reached!</span>`
-            : b.status === "running"
-              ? `<span class="badge badge-ok">Running</span>`
-              : `<span class="badge">Paused</span>`;
-
-        const controls = b.status === "done"
-          ? `<button class="btn-ghost" onclick="removeBlock('${b.id}')">Remove</button>`
-          : `
-            ${isAlerting ? `<button class="btn-warn" onclick="stopAlert('${b.id}')">Stop Alert</button>` : ""}
-            <button class="btn-primary" onclick="toggleBlockRun('${b.id}')">${b.status === "running" ? "Pause" : "Resume"}</button>
-            <button class="btn-success" onclick="completeBlock('${b.id}')">Complete</button>
-            <button class="btn-ghost" onclick="removeBlock('${b.id}')">✕</button>
-          `;
-
-        return `
-          <div class="queue-item ${cls}">
-            <div>
-              <div style="font-weight:700;">#${i + 1} • <span class="mono">${escapeHtml(b.code)}</span> — ${escapeHtml(b.domain)} ${statusBadge}</div>
-              <div class="sub mono">Elapsed: ${formatMMSS(elapsedMs)} / ${b.targetMin}:00 ${elapsedMs >= targetMs && b.status !== "done" ? "• Over target" : ""}</div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">${controls}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderLog(nowMs = Date.now()) {
-      const strip = document.getElementById("currentSummaryStrip");
-      const tbody = document.getElementById("currentRunsBody");
-      const blocks = state.currentSession.blocks;
-
-      document.getElementById("currentRunCount").textContent = `${blocks.filter((b) => b.status === "done").length} completed • ${blocks.length} total`;
-
-      if (blocks.length === 0) {
-        strip.innerHTML = `<span class="sub">No codes added yet.</span>`;
-        tbody.innerHTML = `<tr><td colspan="7" class="empty">Add and complete codes to build your session log.</td></tr>`;
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        await refreshPushStatus();
+        showToast("Notification permission was not granted.");
         return;
       }
 
-      const byCode = {};
-      for (const b of blocks) {
-        if (!byCode[b.code]) byCode[b.code] = { code: b.code, domain: b.domain, min: 0, count: 0 };
-        byCode[b.code].min += b.targetMin;
-        byCode[b.code].count += 1;
+      const reg = await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
       }
-
-      strip.innerHTML = Object.values(byCode).map((c) =>
-        `<div class="summary-chip"><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.domain)}): ${c.min}m (${c.count}×)</div>`
-      ).join("");
-
-      tbody.innerHTML = blocks.map((b) => `
-        <tr>
-          <td class="mono"><strong>${escapeHtml(b.code)}</strong></td>
-          <td>${escapeHtml(b.domain)}</td>
-          <td class="mono">${b.targetMin}m</td>
-          <td class="mono">${formatTimeShort(b.startIso)}</td>
-          <td class="mono">${formatTimeShort(b.endIso)}</td>
-          <td class="mono">${formatMMSS(getBlockElapsedMs(b, nowMs))}</td>
-          <td>${b.status === "done" ? "Completed" : b.status === "running" ? "Running" : "Paused"}</td>
-        </tr>
-      `).join("");
+      pushSubscription = sub;
+      await refreshPushStatus();
+      showToast("Lock-screen alerts enabled for this device.");
     }
 
-    function logSessionToHistory() {
-      stopAllAlerts();
-      const nowMs = Date.now();
-      const nowIso = new Date(nowMs).toISOString();
+    async function scheduleRemotePush(blockId, delayMs, title, body) {
+      if (!pushSubscription || !isPushConfigured() || delayMs <= 0) return;
+      try {
+        await fetch(`${PUSH_API_BASE}/schedule`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            blockId,
+            delayMs,
+            subscription: pushSubscription,
+            title,
+            body
+          })
+        });
+      } catch {}
+    }
 
-      for (const b of state.currentSession.blocks) {
-        cancelPushAlert(b.id);
-        if (b.status !== "done") {
-          b.elapsedMs = getBlockElapsedMs(b, nowMs);
-          b.startedAtMs = null;
-          b.endIso = nowIso;
-          b.status = "done";
-        }
+    async function cancelRemotePush(blockId) {
+      if (!pushSubscription || !isPushConfigured()) return;
+      try {
+        await fetch(`${PUSH_API_BASE}/cancel`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            blockId,
+            endpoint: pushSubscription.endpoint
+          })
+        });
+      } catch {}
+    }
+
+    function addBlock(code, minutes, label) {
+      const mins = Math.max(1, Math.min(SESSION_CAP_MIN, Number(minutes) || 0));
+      const currentTotal = totalPlannedMinutes();
+      if (currentTotal + mins > SESSION_CAP_MIN) {
+        showToast(`Cap is ${SESSION_CAP_MIN} min (${SESSION_CAP_MIN - currentTotal} min left).`);
+        return;
       }
 
-      const labelVal = document.getElementById("sessionLabelInput").value.trim();
-      state.history.unshift({
-        id: state.currentSession.id,
-        label: labelVal || `53m Session ${formatDateTime(state.currentSession.startedAt)}`,
-        startedAt: state.currentSession.startedAt,
-        loggedAt: nowIso,
-        totalAllocatedMin: getAllocatedMinutes(),
-        blocks: state.currentSession.blocks.map((b) => ({ ...b }))
+      state.blocks.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        code,
+        minutes: mins,
+        label,
+        done: false
       });
 
+      if (state.blocks.length === 1) {
+        state.activeIndex = 0;
+      }
+      saveState();
+      renderAll();
+      showToast(`Added ${code} (${mins} min).`);
+    }
+
+    function removeBlock(index) {
+      if (index < 0 || index >= state.blocks.length) return;
+      const removed = state.blocks[index];
+      cancelRemotePush(removed.id);
+
+      const wasActive = index === state.activeIndex;
+      state.blocks.splice(index, 1);
+
+      if (state.activeIndex >= state.blocks.length) {
+        state.activeIndex = Math.max(0, state.blocks.length - 1);
+      }
+      if (wasActive || state.blocks.length === 0) {
+        state.status = "idle";
+        state.blockStartedAt = null;
+        state.remainingMsOnPause = null;
+      }
       saveState();
       renderAll();
     }
 
-    function clearCurrentSession() {
-      stopAllAlerts();
-      for (const b of state.currentSession.blocks) cancelPushAlert(b.id);
-      document.getElementById("sessionLabelInput").value = "";
-      state.currentSession = defaultState().currentSession;
+    function startTimer() {
+      const block = activeBlock();
+      if (!block) {
+        showToast("Add a clinical code first.");
+        return;
+      }
+
+      const now = Date.now();
+      let remainingMs = block.minutes * 60 * 1000;
+
+      if (state.status === "paused" && typeof state.remainingMsOnPause === "number") {
+        remainingMs = state.remainingMsOnPause;
+      }
+
+      state.status = "running";
+      state.blockStartedAt = now - (block.minutes * 60 * 1000 - remainingMs);
+      state.remainingMsOnPause = null;
+      saveState();
+
+      scheduleRemotePush(
+        block.id,
+        remainingMs,
+        `Code ${block.code} Complete`,
+        `${block.minutes}-min block finished${state.clientLabel ? ` (${state.clientLabel})` : ""}.`
+      );
+
+      renderAll();
+    }
+
+    function pauseTimer() {
+      const block = activeBlock();
+      if (!block || state.status !== "running") return;
+      state.remainingMsOnPause = getRemainingMs();
+      state.status = "paused";
+      state.blockStartedAt = null;
+      saveState();
+      cancelRemotePush(block.id);
+      renderAll();
+    }
+
+    function archiveSessionIfAny() {
+      if (!state.completedBlocksLog.length) return;
+      const totalMin = state.completedBlocksLog.reduce((s, b) => s + b.minutes, 0);
+      history.unshift({
+        id: state.sessionId,
+        endedAt: new Date().toISOString(),
+        label: state.clientLabel || "Session",
+        blocks: state.completedBlocksLog,
+        totalMinutes: totalMin
+      });
+      history = history.slice(0, 200);
+      saveHistory();
+    }
+
+    async function finishCurrentBlock(early = false) {
+      const block = activeBlock();
+      if (!block) return;
+
+      cancelRemotePush(block.id);
+      block.done = true;
+
+      state.completedBlocksLog.push({
+        code: block.code,
+        label: block.label,
+        minutes: block.minutes,
+        early,
+        finishedAt: new Date().toISOString()
+      });
+
+      playCue();
+
+      const nextIndex = state.blocks.findIndex((b, idx) => idx > state.activeIndex && !b.done);
+      if (nextIndex !== -1) {
+        state.activeIndex = nextIndex;
+        state.status = "running";
+        state.blockStartedAt = Date.now();
+        state.remainingMsOnPause = null;
+        const nextBlock = state.blocks[nextIndex];
+        saveState();
+        scheduleRemotePush(
+          nextBlock.id,
+          nextBlock.minutes * 60 * 1000,
+          `Code ${nextBlock.code} Complete`,
+          `${nextBlock.minutes}-min block finished.`
+        );
+        showToast(`${block.code} logged. Started ${nextBlock.code}.`);
+      } else {
+        archiveSessionIfAny();
+        state = defaultState();
+        state.clientLabel = els.clientLabel.value.trim();
+        state.alertSoundMode = els.alertSoundMode.value;
+        saveState();
+        showToast("Session complete and saved to local history.");
+      }
+
+      renderAll();
+    }
+
+    function resetSession() {
+      state.blocks.forEach((b) => cancelRemotePush(b.id));
+      state = defaultState();
+      state.clientLabel = els.clientLabel.value.trim();
+      state.alertSoundMode = els.alertSoundMode.value;
       saveState();
       renderAll();
+      showToast("Session cleared.");
     }
 
     function deleteHistoryEntry(id) {
-      state.history = state.history.filter((h) => h.id !== id);
-      saveState();
+      history = history.filter((item) => item.id !== id);
+      saveHistory();
       renderHistory();
     }
 
     function wipeHistory() {
-      if (!confirm("Delete all saved session history on this device?")) return;
-      state.history = [];
-      saveState();
+      history = [];
+      saveHistory();
       renderHistory();
+      showToast("Local history wiped.");
     }
 
-    function csvEscape(v) {
-      const s = String(v ?? "");
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    function csvEscape(val) {
+      const str = String(val ?? "");
+      return `"${str.replace(/"/g, '""')}"`;
     }
 
     function exportHistoryCsv() {
-      const rows = [
-        ["session_id", "label", "started_at", "logged_at", "total_allocated_min", "code", "domain", "target_min", "elapsed_mmss", "start_iso", "end_iso", "status"]
-      ];
-      for (const h of state.history) {
-        for (const b of h.blocks || []) {
-          rows.push([
-            h.id, h.label, h.startedAt, h.loggedAt, h.totalAllocatedMin,
-            b.code, b.domain, b.targetMin, formatMMSS(b.elapsedMs || 0), b.startIso || "", b.endIso || "", b.status
-          ]);
-        }
+      if (!history.length) {
+        showToast("No history to export.");
+        return;
       }
-      const csv = rows.map((r) => r.map(csvEscape).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const rows = [
+        ["Ended At", "Label", "Codes", "Total Minutes"].map(csvEscape).join(",")
+      ];
+      for (const item of history) {
+        const codesText = (item.blocks || []).map((b) => `${b.code}(${b.minutes}m)`).join(" + ");
+        rows.push([item.endedAt, item.label, codesText, item.totalMinutes].map(csvEscape).join(","));
+      }
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `clinical-code-sessions-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `clinical-sessions-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    function renderHistory() {
-      const container = document.getElementById("historyList");
-      if (state.history.length === 0) {
-        container.innerHTML = `<div class="empty">No logged sessions yet.</div>`;
+    function renderCodeButtons() {
+      els.codesGrid.innerHTML = CLINICAL_CODES.map((c) => `
+        <button class="code-btn" type="button" data-code="${escapeHtml(c.code)}" data-minutes="${c.minutes}" data-label="${escapeHtml(c.label)}">
+          <span class="top"><span>${escapeHtml(c.code)}</span><span>${c.minutes} min</span></span>
+          <span class="desc">${escapeHtml(c.label)}</span>
+        </button>
+      `).join("");
+
+      els.codesGrid.querySelectorAll(".code-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          addBlock(btn.dataset.code, Number(btn.dataset.minutes), btn.dataset.label);
+        });
+      });
+    }
+
+    function renderQueue() {
+      if (!state.blocks.length) {
+        els.queueList.innerHTML = `<div class="hint" style="margin:0;">No codes in this session yet. Click a code on the right to start building up to 53 minutes.</div>`;
         return;
       }
 
-      container.innerHTML = state.history.map((h) => {
-        const tags = (h.blocks || []).map((b) =>
-          `<span class="code-tag mono">${escapeHtml(b.code)} (${b.targetMin}m • ${formatMMSS(b.elapsedMs || 0)})</span>`
-        ).join("");
-
-        const detailRows = (h.blocks || []).map((b) => `
-          <tr>
-            <td class="mono">${escapeHtml(b.code)}</td>
-            <td>${escapeHtml(b.domain)}</td>
-            <td class="mono">${b.targetMin}m</td>
-            <td class="mono">${formatTimeShort(b.startIso)}</td>
-            <td class="mono">${formatTimeShort(b.endIso)}</td>
-            <td class="mono">${formatMMSS(b.elapsedMs || 0)}</td>
-          </tr>
-        `).join("");
-
+      els.queueList.innerHTML = state.blocks.map((b, idx) => {
+        const cls = ["q-item"];
+        if (idx === state.activeIndex && !b.done) cls.push("active");
+        if (b.done) cls.push("done");
         return `
-          <div class="history-item">
-            <div class="history-top">
-              <div>
-                <div class="history-title">${escapeHtml(h.label)}</div>
-                <div class="sub">Logged ${escapeHtml(formatDateTime(h.loggedAt))} • ${h.totalAllocatedMin} / 53 min allocated</div>
-              </div>
-              <button class="btn-ghost" onclick="deleteHistoryEntry('${h.id}')">Delete</button>
+          <div class="${cls.join(" ")}">
+            <div>
+              <strong>${escapeHtml(b.code)}</strong> — ${escapeHtml(b.label)}
+              <span style="color:var(--muted);">(${b.minutes} min${b.done ? ", done" : ""})</span>
             </div>
-            <div class="history-codes">${tags}</div>
-            <details>
-              <summary>View block timestamps</summary>
-              <div style="overflow-x:auto;margin-top:8px;">
-                <table>
-                  <thead>
-                    <tr><th>Code</th><th>Domain</th><th>Target</th><th>Start</th><th>End</th><th>Actual</th></tr>
-                  </thead>
-                  <tbody>${detailRows}</tbody>
-                </table>
-              </div>
-            </details>
+            <div class="q-actions">
+              ${!b.done ? `<button type="button" data-remove="${idx}">Remove</button>` : ""}
+            </div>
           </div>
         `;
       }).join("");
+
+      els.queueList.querySelectorAll("button[data-remove]").forEach((btn) => {
+        btn.addEventListener("click", () => removeBlock(Number(btn.dataset.remove)));
+      });
+    }
+
+    function renderHistory() {
+      if (!history.length) {
+        els.historyBody.innerHTML = `<tr><td colspan="5" style="color:var(--muted);">No completed sessions logged yet.</td></tr>`;
+        return;
+      }
+
+      els.historyBody.innerHTML = history.map((item) => {
+        const dt = new Date(item.endedAt).toLocaleString();
+        const codesText = (item.blocks || []).map((b) => `${b.code} (${b.minutes}m)`).join(" + ");
+        return `
+          <tr>
+            <td>${escapeHtml(dt)}</td>
+            <td>${escapeHtml(item.label || "Session")}</td>
+            <td>${escapeHtml(codesText)}</td>
+            <td>${Number(item.totalMinutes) || 0}</td>
+            <td><button type="button" data-del="${escapeHtml(item.id)}">Delete</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      els.historyBody.querySelectorAll("button[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteHistoryEntry(btn.dataset.del));
+      });
+    }
+
+    function renderClock() {
+      const planned = totalPlannedMinutes();
+      const remainingCap = Math.max(0, SESSION_CAP_MIN - planned);
+      els.sessionCapLabel.textContent = `Session total: ${planned} / ${SESSION_CAP_MIN} min`;
+      els.remainingCapLabel.textContent = `${remainingCap} min remaining in cap`;
+
+      const block = activeBlock();
+      if (!block) {
+        els.activeCodeLabel.textContent = "No active code";
+        els.countdownDisplay.textContent = "00:00";
+        els.progressBar.style.width = "0%";
+        els.blockRangeLabel.textContent = "Add a code to begin";
+        els.startBtn.disabled = true;
+        els.pauseBtn.disabled = true;
+        els.completeBlockBtn.disabled = true;
+        return;
+      }
+
+      const durationMs = block.minutes * 60 * 1000;
+      const remMs = getRemainingMs();
+      const pct = Math.min(100, Math.max(0, ((durationMs - remMs) / durationMs) * 100));
+
+      els.activeCodeLabel.textContent = `Active: ${block.code} (${block.label})`;
+      els.countdownDisplay.textContent = formatMs(remMs);
+      els.progressBar.style.width = `${pct.toFixed(1)}%`;
+      els.blockRangeLabel.textContent =
+        state.status === "running"
+          ? `Running • Block ${state.activeIndex + 1} of ${state.blocks.length}`
+          : state.status === "paused"
+            ? `Paused • Block ${state.activeIndex + 1} of ${state.blocks.length}`
+            : `Ready • Block ${state.activeIndex + 1} of ${state.blocks.length}`;
+
+      els.startBtn.disabled = state.status === "running";
+      els.pauseBtn.disabled = state.status !== "running";
+      els.completeBlockBtn.disabled = false;
     }
 
     function renderAll() {
-      const nowMs = Date.now();
-      populateCodeDropdown();
-      renderStats(nowMs);
-      renderQueue(nowMs);
-      renderLog(nowMs);
+      renderQueue();
+      renderClock();
       renderHistory();
     }
 
     function tick() {
-      const nowMs = Date.now();
-      for (const b of state.currentSession.blocks) {
-        if (b.status === "running" && !b.alerted) {
-          const targetMs = b.targetMin * 60 * 1000;
-          if (getBlockElapsedMs(b, nowMs) >= targetMs) {
-            b.alerted = true;
-            saveState();
-            triggerAlert(b);
-          }
+      if (state.status === "running" && activeBlock()) {
+        if (getRemainingMs() <= 0) {
+          finishCurrentBlock(false);
+          return;
         }
       }
-      renderStats(nowMs);
-      renderQueue(nowMs);
+      renderClock();
     }
 
-    document.getElementById("codeSelect").addEventListener("change", populateDurationDropdown);
-    document.getElementById("addCodeBtn").addEventListener("click", addAndStartCode);
-    document.getElementById("enablePushBtn").addEventListener("click", enableLockScreenAlerts);
-    document.getElementById("saveSessionBtn").addEventListener("click", logSessionToHistory);
-    document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
-    document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
-    document.getElementById("wipeHistoryBtn").addEventListener("click", wipeHistory);
-    document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
-      state.currentSession.label = e.target.value;
+    els.clientLabel.value = state.clientLabel || "";
+    els.alertSoundMode.value = state.alertSoundMode || "chime";
+
+    els.clientLabel.addEventListener("input", () => {
+      state.clientLabel = els.clientLabel.value;
       saveState();
     });
 
-    document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
+    els.alertSoundMode.addEventListener("change", () => {
+      state.alertSoundMode = els.alertSoundMode.value;
+      saveState();
+    });
+
+    els.enablePushBtn.addEventListener("click", enableLockScreenAlerts);
+    els.testPushBtn.addEventListener("click", async () => {
+      if (!pushSubscription) {
+        await enableLockScreenAlerts();
+      }
+      if (!pushSubscription) return;
+      await scheduleRemotePush(
+        `test-${Date.now()}`,
+        5000,
+        "Test Lock-Screen Alert",
+        "If you see this on your lock screen, Cloudflare Worker push is wired."
+      );
+      showToast("Scheduled 5s test push.");
+    });
+
+    els.startBtn.addEventListener("click", startTimer);
+    els.pauseBtn.addEventListener("click", pauseTimer);
+    els.completeBlockBtn.addEventListener("click", () => finishCurrentBlock(true));
+    els.resetSessionBtn.addEventListener("click", resetSession);
+
+    els.addCustomBtn.addEventListener("click", () => {
+      const mins = Number(els.customMinutes.value);
+      const label = (els.customCodeName.value || "Custom Block").trim();
+      addBlock("CUSTOM", mins, label);
+    });
+
+    els.exportCsvBtn.addEventListener("click", exportHistoryCsv);
+    els.clearHistoryBtn.addEventListener("click", wipeHistory);
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    renderCodeButtons();
     renderAll();
-    syncExistingPushSubscription();
-    setInterval(tick, 500);
+    refreshPushStatus();
+    setInterval(tick, 250);
   </script>
 </body>
 </html>
