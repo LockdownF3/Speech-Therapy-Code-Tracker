@@ -20,7 +20,7 @@
       --danger: #ef4444;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -391,7 +391,6 @@
       </div>
     </header>
 
-    <!-- 53-Minute Session Builder & Live Runner -->
     <section class="panel">
       <div class="panel-header">
         <h2>53-Minute Session Builder</h2>
@@ -430,7 +429,6 @@
       <div class="queue-list" id="queueList"></div>
     </section>
 
-    <!-- Current Session Log -->
     <section class="panel">
       <div class="panel-header">
         <h2>Current Session — Code Summary &amp; Run Log</h2>
@@ -455,7 +453,6 @@
       </div>
     </section>
 
-    <!-- History -->
     <section class="panel">
       <div class="panel-header">
         <h2>Saved Session History</h2>
@@ -494,13 +491,22 @@
     const ALERT_REPEAT_MS = 2400;
 
     // Replace these with your deployed Cloudflare Worker + VAPID public key
-    const PUSH_API_BASE = "https://YOUR-WORKER.workers.dev";
-    const VAPID_PUBLIC_KEY = "YOUR_PUBLIC_VAPID_KEY";
+    const PUSH_API_BASE = "https://code-timer-push.j-andrew-cloud..workers.dev";
+    const VAPID_PUBLIC_KEY = "BM3e3H4gdUVLWtzyQSUa3h-5vbC5m6laMhoW4KgQriQJGOqD6DnYOOtvTpBRFCilEtwf3XX5AanUFed3QTn1Olo";
 
     let state = loadState();
     let audioCtx = null;
     let pushSubscription = null;
     const activeAlerts = new Map();
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function urlBase64ToUint8Array(base64String) {
       const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -530,7 +536,7 @@
         alert("Web Push is not available here. On iPhone, open this page from your Home Screen icon.");
         return;
       }
-      if (VAPID_PUBLIC_KEY.startsWith("YOUR_") || PUSH_API_BASE.includes("YOUR-WORKER")) {
+      if (VAPID_PUBLIC_KEY.startsWith("YOUR_") || PUSH_API_BASE.includes("<your-subdomain>")) {
         alert("Set PUSH_API_BASE and VAPID_PUBLIC_KEY in index.html first.");
         return;
       }
@@ -741,7 +747,7 @@
       codeSelect.innerHTML = CODES.map((c) => {
         const minAllowed = Math.min(...c.allowedMin);
         const disabled = minAllowed > rem ? "disabled" : "";
-        return `<option value="${c.code}" ${disabled}>${c.code} — ${c.domain} (${c.allowedMin.join("/")}m)</option>`;
+        return `<option value="${c.code}" ${disabled}>${c.code} — ${escapeHtml(c.domain)} (${c.allowedMin.join("/")}m)</option>`;
       }).join("");
 
       const stillValid = [...codeSelect.options].some((o) => o.value === prev && !o.disabled);
@@ -923,7 +929,7 @@
         return `
           <div class="queue-item ${cls}">
             <div>
-              <div style="font-weight:700;">#${i + 1} • <span class="mono">${b.code}</span> — ${escapeHtml(b.domain)} ${statusBadge}</div>
+              <div style="font-weight:700;">#${i + 1} • <span class="mono">${escapeHtml(b.code)}</span> — ${escapeHtml(b.domain)} ${statusBadge}</div>
               <div class="sub mono">Elapsed: ${formatMMSS(elapsedMs)} / ${b.targetMin}:00 ${elapsedMs >= targetMs && b.status !== "done" ? "• Over target" : ""}</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">${controls}</div>
@@ -953,12 +959,12 @@
       }
 
       strip.innerHTML = Object.values(byCode).map((c) =>
-        `<div class="summary-chip"><strong>${c.code}</strong> (${escapeHtml(c.domain)}): ${c.min}m (${c.count}×)</div>`
+        `<div class="summary-chip"><strong>${escapeHtml(c.code)}</strong> (${escapeHtml(c.domain)}): ${c.min}m (${c.count}×)</div>`
       ).join("");
 
       tbody.innerHTML = blocks.map((b) => `
         <tr>
-          <td class="mono"><strong>${b.code}</strong></td>
+          <td class="mono"><strong>${escapeHtml(b.code)}</strong></td>
           <td>${escapeHtml(b.domain)}</td>
           <td class="mono">${b.targetMin}m</td>
           <td class="mono">${formatTimeShort(b.startIso)}</td>
@@ -991,7 +997,7 @@
         startedAt: state.currentSession.startedAt,
         loggedAt: nowIso,
         totalAllocatedMin: getAllocatedMinutes(),
-        blocks: [...state.currentSession.blocks]
+        blocks: state.currentSession.blocks.map((b) => ({ ...b }))
       });
 
       saveState();
@@ -1007,6 +1013,46 @@
       renderAll();
     }
 
+    function deleteHistoryEntry(id) {
+      state.history = state.history.filter((h) => h.id !== id);
+      saveState();
+      renderHistory();
+    }
+
+    function wipeHistory() {
+      if (!confirm("Delete all saved session history on this device?")) return;
+      state.history = [];
+      saveState();
+      renderHistory();
+    }
+
+    function csvEscape(v) {
+      const s = String(v ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function exportHistoryCsv() {
+      const rows = [
+        ["session_id", "label", "started_at", "logged_at", "total_allocated_min", "code", "domain", "target_min", "elapsed_mmss", "start_iso", "end_iso", "status"]
+      ];
+      for (const h of state.history) {
+        for (const b of h.blocks || []) {
+          rows.push([
+            h.id, h.label, h.startedAt, h.loggedAt, h.totalAllocatedMin,
+            b.code, b.domain, b.targetMin, formatMMSS(b.elapsedMs || 0), b.startIso || "", b.endIso || "", b.status
+          ]);
+        }
+      }
+      const csv = rows.map((r) => r.map(csvEscape).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `clinical-code-sessions-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     function renderHistory() {
       const container = document.getElementById("historyList");
       if (state.history.length === 0) {
@@ -1014,18 +1060,19 @@
         return;
       }
 
-      container.innerHTML = state.history.map((h, idx) => {
+      container.innerHTML = state.history.map((h) => {
         const tags = (h.blocks || []).map((b) =>
-          `<span class="code-tag"><strong class="mono">${b.code}</strong>: ${b.targetMin}m (actual ${formatMMSS(b.elapsedMs)})</span>`
+          `<span class="code-tag mono">${escapeHtml(b.code)} (${b.targetMin}m • ${formatMMSS(b.elapsedMs || 0)})</span>`
         ).join("");
-        const rows = (h.blocks || []).map((b) => `
+
+        const detailRows = (h.blocks || []).map((b) => `
           <tr>
-            <td class="mono">${b.code}</td>
+            <td class="mono">${escapeHtml(b.code)}</td>
             <td>${escapeHtml(b.domain)}</td>
             <td class="mono">${b.targetMin}m</td>
             <td class="mono">${formatTimeShort(b.startIso)}</td>
             <td class="mono">${formatTimeShort(b.endIso)}</td>
-            <td class="mono">${formatMMSS(b.elapsedMs)}</td>
+            <td class="mono">${formatMMSS(b.elapsedMs || 0)}</td>
           </tr>
         `).join("");
 
@@ -1033,18 +1080,20 @@
           <div class="history-item">
             <div class="history-top">
               <div>
-                <span class="history-title">${escapeHtml(h.label)}</span>
-                <span class="sub"> • ${h.totalAllocatedMin || 0}/53 min • Logged ${formatDateTime(h.loggedAt)}</span>
+                <div class="history-title">${escapeHtml(h.label)}</div>
+                <div class="sub">Logged ${escapeHtml(formatDateTime(h.loggedAt))} • ${h.totalAllocatedMin} / 53 min allocated</div>
               </div>
-              <button class="btn-ghost" onclick="deleteHistoryEntry(${idx})">Delete</button>
+              <button class="btn-ghost" onclick="deleteHistoryEntry('${h.id}')">Delete</button>
             </div>
-            <div class="history-codes">${tags || `<span class="sub">No codes</span>`}</div>
+            <div class="history-codes">${tags}</div>
             <details>
-              <summary>View Intervals (${(h.blocks || []).length})</summary>
+              <summary>View block timestamps</summary>
               <div style="overflow-x:auto;margin-top:8px;">
                 <table>
-                  <thead><tr><th>Code</th><th>Domain</th><th>Target</th><th>Start</th><th>End</th><th>Actual</th></tr></thead>
-                  <tbody>${rows}</tbody>
+                  <thead>
+                    <tr><th>Code</th><th>Domain</th><th>Target</th><th>Start</th><th>End</th><th>Actual</th></tr>
+                  </thead>
+                  <tbody>${detailRows}</tbody>
                 </table>
               </div>
             </details>
@@ -1053,83 +1102,47 @@
       }).join("");
     }
 
-    function deleteHistoryEntry(idx) {
-      state.history.splice(idx, 1);
-      saveState();
-      renderHistory();
-    }
-
-    function exportHistoryCsv() {
-      const rows = [["Session Label", "Logged At", "Code", "Domain", "Target Min", "Start", "End", "Actual Duration"]];
-      for (const h of state.history) {
-        for (const b of (h.blocks || [])) {
-          rows.push([h.label, h.loggedAt, b.code, b.domain, b.targetMin, b.startIso || "", b.endIso || "", formatMMSS(b.elapsedMs)]);
-        }
-      }
-      const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `session-history-53m-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function escapeHtml(str) {
-      return String(str).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-    }
-
     function renderAll() {
+      const nowMs = Date.now();
       populateCodeDropdown();
-      renderStats();
-      renderQueue();
-      renderLog();
+      renderStats(nowMs);
+      renderQueue(nowMs);
+      renderLog(nowMs);
       renderHistory();
     }
 
-    document.getElementById("enablePushBtn").addEventListener("click", enableLockScreenAlerts);
-    document.getElementById("codeSelect").addEventListener("change", populateDurationDropdown);
-    document.getElementById("addCodeBtn").addEventListener("click", addAndStartCode);
-    document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
-      state.currentSession.label = e.target.value;
-      saveState();
-    });
-    document.getElementById("saveSessionBtn").addEventListener("click", logSessionToHistory);
-    document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
-    document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
-    document.getElementById("wipeHistoryBtn").addEventListener("click", () => {
-      if (confirm("Delete all saved sessions from history?")) {
-        state.history = [];
-        saveState();
-        renderHistory();
-      }
-    });
-
-    document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
-    syncExistingPushSubscription();
-    renderAll();
-
-    setInterval(() => {
+    function tick() {
       const nowMs = Date.now();
-      let dirty = false;
       for (const b of state.currentSession.blocks) {
-        if (b.status === "running") {
-          const elapsed = getBlockElapsedMs(b, nowMs);
-          if (!b.alerted && elapsed >= b.targetMin * 60 * 1000) {
+        if (b.status === "running" && !b.alerted) {
+          const targetMs = b.targetMin * 60 * 1000;
+          if (getBlockElapsedMs(b, nowMs) >= targetMs) {
             b.alerted = true;
-            dirty = true;
+            saveState();
             triggerAlert(b);
           }
         }
       }
-      if (dirty) saveState();
       renderStats(nowMs);
-      if (state.currentSession.blocks.some((b) => b.status === "running")) {
-        renderQueue(nowMs);
-        renderLog(nowMs);
-      }
-    }, 250);
+      renderQueue(nowMs);
+    }
+
+    document.getElementById("codeSelect").addEventListener("change", populateDurationDropdown);
+    document.getElementById("addCodeBtn").addEventListener("click", addAndStartCode);
+    document.getElementById("enablePushBtn").addEventListener("click", enableLockScreenAlerts);
+    document.getElementById("saveSessionBtn").addEventListener("click", logSessionToHistory);
+    document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
+    document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
+    document.getElementById("wipeHistoryBtn").addEventListener("click", wipeHistory);
+    document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
+      state.currentSession.label = e.target.value;
+      saveState();
+    });
+
+    document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
+    renderAll();
+    syncExistingPushSubscription();
+    setInterval(tick, 500);
   </script>
 </body>
 </html>
