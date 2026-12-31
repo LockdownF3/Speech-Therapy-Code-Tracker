@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clinical Code Timer & Session Logger</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.35rem;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .session-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"], textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.05s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: #0284c7; }
+    .btn-success { background: #16a34a; }
+    .btn-danger { background: var(--danger); }
+    .btn-ghost {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .domain-block {
+      margin-bottom: 22px;
+    }
+
+    .domain-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin: 0 0 10px 4px;
+    }
+
+    .pair-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+    }
+
+    .code-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .code-card.running {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 1px var(--ok);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .code-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .code-name {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .rule-pill {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .timer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .elapsed {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+    }
+
+    .completions-box {
+      text-align: right;
+    }
+
+    .completions-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #86efac;
+    }
+
+    .completions-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      min-height: 1.1em;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: #2563eb;
+    }
+
+    .toggle-btn.stop {
+      background: var(--danger);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+    }
+
+    .summary-chip strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #fde68a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--bg);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .history-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .history-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .history-codes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .code-tag {
+      font-size: 0.78rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+    }
+
+    details summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-size: 0.85rem;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Clinical Code Concurrent Timer</h1>
+        <div class="sub">Run multiple code timers simultaneously • Track 30-min &amp; 8-min/15-min completions • Log &amp; review sessions</div>
+      </div>
+      <div class="session-meta">
+        <input type="text" id="sessionLabelInput" placeholder="Current session label / client ID..." />
+        <button class="btn-success" id="saveSessionBtn">Log Session to History</button>
+        <button class="btn-danger" id="clearCurrentBtn">Clear Current Session</button>
+      </div>
+    </header>
+
+    <div id="codesContainer"></div>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Current Session — Code Summary &amp; Run Log</h2>
+        <span class="sub" id="currentRunCount">0 timer intervals</span>
+      </div>
+      <div class="summary-strip" id="currentSummaryStrip"></div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Domain</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Duration</th>
+              <th>Total Code Time</th>
+              <th>Completions</th>
+            </tr>
+          </thead>
+          <tbody id="currentRunsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Saved Session History</h2>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="exportHistoryCsvBtn">Export History CSV</button>
+          <button class="btn-ghost" id="wipeHistoryBtn">Wipe All History</button>
+        </div>
+      </div>
+      <div id="historyList"></div>
+    </section>
+  </div>
+
+  <script>
+    // mode "30m": increments every 30:00 (1,800,000 ms)
+    // mode "8m15m": 15-minute unit code that counts once >= 8:00 (480,000 ms) is reached,
+    //   then each additional 15:00 (900,000 ms) block (e.g., >=8m = 1, >=23m = 2, >=38m = 3...)
+    const CODES = [
+      // Fluency
+      { code: "92654", domain: "Fluency", label: "Fluency (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+
+      // Speech Sound Production
+      { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92657", domain: "Speech Sound Production", label: "Speech Sound Production (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+
+      // Language
+      { code: "92658", domain: "Language", label: "Language (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92659", domain: "Language", label: "Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+
+      // Combined Speech and Language
+      { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+
+      // Voice / Upper Airway / Resonance
+      { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "92663", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" },
+
+      // Cognitive Function
+      { code: "97129", domain: "Cognitive Function", label: "Cognitive Function (30-min)", mode: "30m", badge: "30-min code" },
+      { code: "97130", domain: "Cognitive Function", label: "Cognitive Function (8-min / 15-min)", mode: "8m15m", badge: "15m unit • 8m min" }
+    ];
+
+    const STORAGE_KEY = "clinical_code_timer_v2";
+    const THIRTY_MIN_MS = 30 * 60 * 1000;
+    const EIGHT_MIN_MS = 8 * 60 * 1000;
+    const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+
+    let state = loadState();
+
+    function defaultState() {
+      return {
+        currentSession: {
+          id: "sess-" + Date.now(),
+          startedAt: new Date().toISOString(),
+          label: "",
+          activeTimers: {}, // code -> { startMs, startIso }
+          runs: []          // { id, code, startIso, endIso, durationMs }
+        },
+        history: []         // saved session objects
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          currentSession: {
+            ...def.currentSession,
+            ...(parsed.currentSession || {}),
+            activeTimers: (parsed.currentSession && parsed.currentSession.activeTimers) || {},
+            runs: (parsed.currentSession && Array.isArray(parsed.currentSession.runs)) ? parsed.currentSession.runs : []
+          },
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function computeCompletions(mode, totalMs) {
+      if (mode === "30m") {
+        return Math.floor(totalMs / THIRTY_MIN_MS);
+      }
+      // 8-min threshold for first 15-min unit, then each additional 15-min block
+      if (totalMs < EIGHT_MIN_MS) return 0;
+      return 1 + Math.floor((totalMs - EIGHT_MIN_MS) / FIFTEEN_MIN_MS);
+    }
+
+    function formatDuration(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const p = (n) => String(n).padStart(2, "0");
+      return `${p(h)}:${p(m)}:${p(s)}`;
+    }
+
+    function formatTimeShort(iso) {
+      return new Date(iso).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function formatDateTime(iso) {
+      return new Date(iso).toLocaleString([], {
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function getCodeTotalMs(code, nowMs = Date.now(), session = state.currentSession) {
+      let sum = 0;
+      for (const r of session.runs) {
+        if (r.code === code) sum += r.durationMs;
+      }
+      const active = session.activeTimers && session.activeTimers[code];
+      if (active) {
+        sum += Math.max(0, nowMs - active.startMs);
+      }
+      return sum;
+    }
+
+    function toggleTimer(code) {
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const active = state.currentSession.activeTimers[code];
+
+      if (active) {
+        delete state.currentSession.activeTimers[code];
+        state.currentSession.runs.unshift({
+          id: `${code}-${nowMs}`,
+          code,
+          startIso: active.startIso,
+          endIso: nowIso,
+          durationMs: Math.max(0, nowMs - active.startMs)
+        });
+      } else {
+        state.currentSession.activeTimers[code] = {
+          startMs: nowMs,
+          startIso: nowIso
+        };
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function resetCodeInCurrentSession(code) {
+      delete state.currentSession.activeTimers[code];
+      state.currentSession.runs = state.currentSession.runs.filter((r) => r.code !== code);
+      saveState();
+      renderAll();
+    }
+
+    function buildCodesGrid() {
+      const container = document.getElementById("codesContainer");
+      container.innerHTML = "";
+
+      const domains = [...new Set(CODES.map((c) => c.domain))];
+      for (const domain of domains) {
+        const section = document.createElement("div");
+        section.className = "domain-block";
+
+        const heading = document.createElement("div");
+        heading.className = "domain-title";
+        heading.textContent = domain;
+        section.appendChild(heading);
+
+        const grid = document.createElement("div");
+        grid.className = "pair-grid";
+
+        for (const item of CODES.filter((c) => c.domain === domain)) {
+          const card = document.createElement("div");
+          card.className = "code-card";
+          card.id = `card-${item.code}`;
+          card.innerHTML = `
+            <div class="card-top">
+              <div>
+                <div class="code-num">${item.code}</div>
+                <div class="code-name">${item.label}</div>
+              </div>
+              <span class="rule-pill">${item.badge}</span>
+            </div>
+            <div class="timer-row">
+              <div class="elapsed" id="elapsed-${item.code}">00:00:00</div>
+              <div class="completions-box">
+                <div class="completions-val" id="comp-${item.code}">0</div>
+                <div class="completions-lbl">completed</div>
+              </div>
+            </div>
+            <div class="hint" id="hint-${item.code}"></div>
+            <div class="card-actions">
+              <button class="toggle-btn" id="btn-${item.code}">Start ${item.code}</button>
+              <button class="btn-ghost" id="reset-${item.code}" title="Clear this code's time in current session">Reset</button>
+            </div>
+          `;
+
+          card.querySelector(`#btn-${item.code}`).addEventListener("click", () => toggleTimer(item.code));
+          card.querySelector(`#reset-${item.code}`).addEventListener("click", () => resetCodeInCurrentSession(item.code));
+          grid.appendChild(card);
+        }
+
+        section.appendChild(grid);
+        container.appendChild(section);
+      }
+    }
+
+    function updateLiveCards(nowMs = Date.now()) {
+      for (const item of CODES) {
+        const active = state.currentSession.activeTimers[item.code];
+        const isRunning = Boolean(active);
+        const totalMs = getCodeTotalMs(item.code, nowMs);
+        const completions = computeCompletions(item.mode, totalMs);
+
+        const card = document.getElementById(`card-${item.code}`);
+        const elapsedEl = document.getElementById(`elapsed-${item.code}`);
+        const compEl = document.getElementById(`comp-${item.code}`);
+        const hintEl = document.getElementById(`hint-${item.code}`);
+        const btnEl = document.getElementById(`btn-${item.code}`);
+
+        if (card) card.classList.toggle("running", isRunning);
+        if (elapsedEl) elapsedEl.textContent = formatDuration(totalMs);
+        if (compEl) compEl.textContent = String(completions);
+
+        if (hintEl) {
+          if (item.mode === "30m") {
+            const remMs = THIRTY_MIN_MS - (totalMs % THIRTY_MIN_MS);
+            hintEl.textContent = `${isRunning ? "Running since " + formatTimeShort(active.startIso) + " • " : ""}Next 30m completion in ${formatDuration(remMs)}`;
+          } else {
+            if (totalMs < EIGHT_MIN_MS) {
+              const needMs = EIGHT_MIN_MS - totalMs;
+              hintEl.textContent = `${isRunning ? "Running • " : ""}${formatDuration(needMs)} more needed to reach 8:00 minimum`;
+            } else {
+              const nextUnitAtMs = EIGHT_MIN_MS + completions * FIFTEEN_MIN_MS;
+              const remMs = Math.max(0, nextUnitAtMs - totalMs);
+              hintEl.textContent = `${isRunning ? "Running • " : ""}Next unit at ${formatDuration(nextUnitAtMs)} (${formatDuration(remMs)} left)`;
+            }
+          }
+        }
+
+        if (btnEl) {
+          btnEl.textContent = isRunning ? `Stop ${item.code}` : `Start ${item.code}`;
+          btnEl.classList.toggle("stop", isRunning);
+        }
+      }
+    }
+
+    function renderCurrentSummaryAndRuns() {
+      const strip = document.getElementById("currentSummaryStrip");
+      const tbody = document.getElementById("currentRunsBody");
+      const countEl = document.getElementById("currentRunCount");
+
+      const activeCodes = CODES.filter((c) => {
+        const tot = getCodeTotalMs(c.code);
+        return tot > 0 || computeCompletions(c.mode, tot) > 0;
+      });
+
+      if (activeCodes.length === 0) {
+        strip.innerHTML = `<span class="sub">No code time recorded yet in this session.</span>`;
+      } else {
+        strip.innerHTML = activeCodes
+          .map((c) => {
+            const tot = getCodeTotalMs(c.code);
+            const comp = computeCompletions(c.mode, tot);
+            return `<div class="summary-chip"><strong>${c.code}</strong> (${c.domain}): ${formatDuration(tot)} • <strong>${comp}</strong> completed</div>`;
+          })
+          .join("");
+      }
+
+      const runs = state.currentSession.runs;
+      countEl.textContent = `${runs.length} completed ${runs.length === 1 ? "interval" : "intervals"}`;
+
+      if (runs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty">Stop a running timer to log a completed start/end interval here.</td></tr>`;
+        return;
+      }
+
+      const codeMap = Object.fromEntries(CODES.map((c) => [c.code, c]));
+      tbody.innerHTML = runs
+        .map((r) => {
+          const meta = codeMap[r.code] || { domain: "", mode: "30m" };
+          const totalForCode = getCodeTotalMs(r.code);
+          const compForCode = computeCompletions(meta.mode, totalForCode);
+          return `
+            <tr>
+              <td class="mono"><strong>${r.code}</strong></td>
+              <td>${meta.domain}</td>
+              <td class="mono">${formatTimeShort(r.startIso)}</td>
+              <td class="mono">${formatTimeShort(r.endIso)}</td>
+              <td class="mono">${formatDuration(r.durationMs)}</td>
+              <td class="mono">${formatDuration(totalForCode)}</td>
+              <td class="mono"><strong>${compForCode}</strong></td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function logCurrentSessionToHistory() {
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      // Auto-stop any currently running timers so their time is cleanly captured in the logged session
+      for (const [code, active] of Object.entries(state.currentSession.activeTimers)) {
+        state.currentSession.runs.unshift({
+          id: `${code}-${nowMs}`,
+          code,
+          startIso: active.startIso,
+          endIso: nowIso,
+          durationMs: Math.max(0, nowMs - active.startMs)
+        });
+      }
+      state.currentSession.activeTimers = {};
+
+      const codeTotals = {};
+      for (const c of CODES) {
+        const totalMs = state.currentSession.runs
+          .filter((r) => r.code === c.code)
+          .reduce((acc, r) => acc + r.durationMs, 0);
+        const completions = computeCompletions(c.mode, totalMs);
+        if (totalMs > 0 || completions > 0) {
+          codeTotals[c.code] = {
+            code: c.code,
+            domain: c.domain,
+            label: c.label,
+            totalMs,
+            completions
+          };
+        }
+      }
+
+      const labelVal = document.getElementById("sessionLabelInput").value.trim();
+
+      state.history.unshift({
+        id: state.currentSession.id,
+        label: labelVal || `Session ${formatDateTime(state.currentSession.startedAt)}`,
+        startedAt: state.currentSession.startedAt,
+        loggedAt: nowIso,
+        codeTotals,
+        runs: [...state.currentSession.runs].reverse()
+      });
+
+      saveState();
+      renderHistory();
+      renderCurrentSummaryAndRuns();
+      updateLiveCards(nowMs);
+    }
+
+    function clearCurrentSession() {
+      document.getElementById("sessionLabelInput").value = "";
+      state.currentSession = {
+        id: "sess-" + Date.now(),
+        startedAt: new Date().toISOString(),
+        label: "",
+        activeTimers: {},
+        runs: []
+      };
+      saveState();
+      renderAll();
+    }
+
+    function renderHistory() {
+      const container = document.getElementById("historyList");
+      if (state.history.length === 0) {
+        container.innerHTML = `<div class="empty">No logged sessions yet. Click "Log Session to History" to archive a session for later review.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.history
+        .map((h, idx) => {
+          const codeTags = Object.values(h.codeTotals || {});
+          const tagsHtml = codeTags.length
+            ? codeTags
+                .map(
+                  (ct) =>
+                    `<span class="code-tag"><strong class="mono">${ct.code}</strong> (${ct.domain}): <span class="mono">${formatDuration(ct.totalMs)}</span> • <strong>${ct.completions}</strong> completed</span>`
+                )
+                .join("")
+            : `<span class="sub">No timed codes recorded</span>`;
+
+          const intervalsRows = (h.runs || [])
+            .map(
+              (r) => `
+              <tr>
+                <td class="mono">${r.code}</td>
+                <td class="mono">${formatTimeShort(r.startIso)}</td>
+                <td class="mono">${formatTimeShort(r.endIso)}</td>
+                <td class="mono">${formatDuration(r.durationMs)}</td>
+              </tr>
+            `
+            )
+            .join("");
+
+          return `
+            <div class="history-item">
+              <div class="history-top">
+                <div>
+                  <span class="history-title">${escapeHtml(h.label)}</span>
+                  <span class="sub"> • Logged ${formatDateTime(h.loggedAt)}</span>
+                </div>
+                <button class="btn-ghost" onclick="deleteHistoryEntry(${idx})">Delete</button>
+              </div>
+              <div class="history-codes">${tagsHtml}</div>
+              <details>
+                <summary>View Start / End Intervals (${(h.runs || []).length})</summary>
+                <div style="overflow-x:auto;margin-top:8px;">
+                  <table>
+                    <thead>
+                      <tr><th>Code</th><th>Start</th><th>End</th><th>Duration</th></tr>
+                    </thead>
+                    <tbody>${intervalsRows || `<tr><td colspan="4" class="empty">No intervals</td></tr>`}</tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function deleteHistoryEntry(idx) {
+      state.history.splice(idx, 1);
+      saveState();
+      renderHistory();
+    }
+
+    function exportHistoryCsv() {
+      const rows = [
+        ["Session Label", "Logged At", "Code", "Domain", "Total Duration", "Completions", "Interval Start", "Interval End", "Interval Duration"]
+      ];
+      for (const h of state.history) {
+        const totals = h.codeTotals || {};
+        if (h.runs && h.runs.length > 0) {
+          for (const r of h.runs) {
+            const ct = totals[r.code] || { domain: "", totalMs: 0, completions: 0 };
+            rows.push([
+              h.label,
+              h.loggedAt,
+              r.code,
+              ct.domain,
+              formatDuration(ct.totalMs),
+              ct.completions,
+              r.startIso,
+              r.endIso,
+              formatDuration(r.durationMs)
+            ]);
+          }
+        } else {
+          for (const ct of Object.values(totals)) {
+            rows.push([
+              h.label,
+              h.loggedAt,
+              ct.code,
+              ct.domain,
+              formatDuration(ct.totalMs),
+              ct.completions,
+              "",
+              "",
+              ""
+            ]);
+          }
+        }
+      }
+
+      const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `session-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function renderAll() {
+      updateLiveCards();
+      renderCurrentSummaryAndRuns();
+      renderHistory();
+    }
+
+    document.getElementById("sessionLabelInput").addEventListener("input", (e) => {
+      state.currentSession.label = e.target.value;
+      saveState();
+    });
+
+    document.getElementById("saveSessionBtn").addEventListener("click", logCurrentSessionToHistory);
+    document.getElementById("clearCurrentBtn").addEventListener("click", clearCurrentSession);
+    document.getElementById("exportHistoryCsvBtn").addEventListener("click", exportHistoryCsv);
+    document.getElementById("wipeHistoryBtn").addEventListener("click", () => {
+      if (confirm("Delete all saved sessions from history?")) {
+        state.history = [];
+        saveState();
+        renderHistory();
+      }
+    });
+
+    buildCodesGrid();
+    document.getElementById("sessionLabelInput").value = state.currentSession.label || "";
+    renderAll();
+
+    setInterval(() => {
+      const nowMs = Date.now();
+      updateLiveCards(nowMs);
+      if (Object.keys(state.currentSession.activeTimers).length > 0) {
+        renderCurrentSummaryAndRuns();
+      }
+    }, 250);
+  </script>
+</body>
+</html>
