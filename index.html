@@ -495,22 +495,40 @@
     // Adjust code names/labels as needed; each code has a 30-min or 15-min allotment.
     const CODE_CATALOG = [
   // Combined Speech & Language
-  { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech & Language (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
-  { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech & Language (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92660", domain: "Combined Speech & Language", label: "Combined Speech + Language (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "92661", domain: "Combined Speech & Language", label: "Combined Speech + Language (15 / 8-min)", allotmentMin: 15, timed: true, mode: "8m15m" },
 
   // Speech Sound Production
-  { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
+  { code: "92656", domain: "Speech Sound Production", label: "Speech Sound Production (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "92657", domain: "Speech Sound Production", label: "Speech Sound Production (15 / 8-min)", allotmentMin: 15, timed: true, mode: "8m15m" },
 
   // Language
-  { code: "92658", domain: "Language", label: "Language (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
-  { code: "92659", domain: "Language", label: "Language (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92658", domain: "Language", label: "Language (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "92659", domain: "Language", label: "Language (15 / 8-min)", allotmentMin: 15, timed: true, mode: "8m15m" },
 
   // Fluency
-  { code: "92654", domain: "Fluency", label: "Fluency (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" },
-  { code: "92655", domain: "Fluency", label: "Fluency (8-min / 15-min)", allotmentMin: 15, mode: "8m15m", badge: "15m unit • 8m min" },
+  { code: "92654", domain: "Fluency", label: "Fluency (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "92655", domain: "Fluency", label: "Fluency (15 / 8-min)", allotmentMin: 15, timed: true, mode: "8m15m" },
 
   // Voice / Upper Airway / Resonance
-  { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", allotmentMin: 30, mode: "30m", badge: "30-min code" }
+  { code: "92662", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "92663", domain: "Voice / Upper Airway / Resonance", label: "Voice / Upper Airway / Resonance (15 / 8-min)", allotmentMin: 15, timed: true, mode: "8m15m" },
+
+  // Cognitive Function
+  { code: "97129", domain: "Cognitive Function", label: "Cognitive Function (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "97130", domain: "Cognitive Function", label: "Cognitive Function (15-min)", allotmentMin: 15, timed: true, mode: "15m" },
+
+  // Caregiver Training
+  { code: "97550", domain: "Caregiver Training", label: "Caregiver Training (30-min)", allotmentMin: 30, timed: true, mode: "30m" },
+  { code: "97551", domain: "Caregiver Training", label: "Caregiver Training (15-min)", allotmentMin: 15, timed: true, mode: "15m" },
+
+  // Untimed Codes (tracked in session elapsed time, no checkpoint alert)
+  { code: "92508", domain: "Group", label: "Group (untimed)", allotmentMin: null, timed: false, mode: "untimed" },
+  { code: "92526", domain: "Swallowing", label: "Swallowing (untimed)", allotmentMin: null, timed: false, mode: "untimed" },
+  { code: "92606", domain: "AAC", label: "AAC (untimed)", allotmentMin: null, timed: false, mode: "untimed" },
+  { code: "92609", domain: "AAC", label: "AAC (untimed)", allotmentMin: null, timed: false, mode: "untimed" },
+  { code: "G0903", domain: "Pediatric", label: "Pediatric (untimed)", allotmentMin: null, timed: false, mode: "untimed" },
+  { code: "97552", domain: "Caregiver Group", label: "Caregiver Group (untimed)", allotmentMin: null, timed: false, mode: "untimed" }
 ];
 
     const els = {
